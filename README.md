@@ -20,6 +20,10 @@ Windows 上的独立 Zotero 10 插件。通过 arXiv 编号或链接保存论文
 - 复用相同编号、相同模型的本地译稿，兼容旧版 Luna 缓存。翻译失败后可再次输入，保留已成功导入的原文。无 LaTeX 源码的论文暂不支持翻译。
 - 仅处理可信论文。翻译会向 Codex 发送论文内容并使用个人额度。缓存和失败日志位于 `%LOCALAPPDATA%\LunaPaper`。
 
+## 桌面客户端归档
+
+从 1.2 版起，运行 Zotero 并启用本插件后，[Codex HJFY.exe](DESKTOP.md) 可以自动归档 arXiv 译稿。后台任务仅写入个人文库，缺少条目时创建预印本，复用 Connector 原文及已生成的译稿。归档不会再次调用模型。
+
 ## 开发
 
 运行 `py -3.12 package.py` 打包，运行 `node --test test_plugin.cjs` 测试插件逻辑。独立桌面版仍可用，详见 [桌面版说明](DESKTOP.md)。

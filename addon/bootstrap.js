@@ -92,13 +92,55 @@ async function files(item,id) {
   }
   return have;
 }
-async function processPaper(win,id,status) {
+const inboxTimers=new Map();
+let polling=false;
+async function pollDesktop(win) {
+  if (polling || win!==Zotero.getMainWindow()) return;
+  polling=true;
+  const io=win.IOUtils, home=Services.env.get("LOCALAPPDATA")+"\\LunaPaper";
+  const inbox=home+"\\zotero-inbox";
+  try {
+    if (!await io.exists(inbox)) return;
+    for (let path of await io.getChildren(inbox)) {
+      if (!/\\[a-f0-9]{32}\.request$/.test(path)) continue;
+      const working=path.replace(/\.request$/,".working"), reply=path.replace(/\.request$/,".reply");
+      try { await io.move(path,working,{noOverwrite:true}); } catch { continue; }
+      let pending=Promise.resolve();
+      function report(data) {
+        pending=pending.then(()=>io.writeJSON(reply,data,{tmpPath:reply+".tmp"}));
+        return pending;
+      }
+      try {
+        const {id,name,created}=await io.readJSON(working);
+        if (!Number.isFinite(created) || Math.abs(Date.now()-created)>15000) continue;
+        if (typeof id!=="string" || parse(id)!==id || typeof name!=="string" ||
+            !name.startsWith(id+"-") || !/^(?:-[a-zA-Z0-9_.-]+)?-zh\.pdf$/.test(name.slice(id.length)))
+          throw Error("无效的 arXiv 译稿");
+        const pdf=home+"\\data\\outputs\\"+name;
+        if ((await io.read(pdf,{maxBytes:5})).join(",")!=="37,80,68,70,45") throw Error("译文 PDF 无效");
+        let itemID=await processPaper(win,id,status=>report({status}),pdf);
+        await report({key:Zotero.Items.get(itemID).key});
+      } catch(e) {
+        Zotero.logError(e);
+        await report({error:e.message||String(e)});
+      } finally {
+        await io.remove(working,{ignoreAbsent:true});
+      }
+    }
+  } finally { polling=false; }
+}
+function watchDesktop(win) {
+  if (inboxTimers.has(win)) return;
+  inboxTimers.set(win,win.setInterval(()=>pollDesktop(win).catch(e=>Zotero.logError(e)),1500));
+}
+
+async function processPaper(win,id,status,desktopPDF=null) {
   const model=selectedModel();
   const base=id.split("v")[0], pane=win.ZoteroPane;
   if (active.has(base)) throw Error("该论文正在处理。");
   active.add(base);
   try {
-    let collection=pane.getSelectedCollection();
+    let collection=desktopPDF ? null : pane.getSelectedCollection();
     let dir=Services.env.get("LOCALAPPDATA")+"\\LunaPaper\\imports\\"+id+"-"+Date.now();
     await win.IOUtils.makeDirectory(dir,{createAncestors:true});
     let read=async name=>{ let response=await win.fetch(root+name); return response.text(); };
@@ -119,22 +161,26 @@ async function processPaper(win,id,status) {
         await item.saveTx();
       }
     }
-    await pane.selectItem(item.id);
+    if (!desktopPDF) await pane.selectItem(item.id);
     for (let kind of ["pdf","zh"]) {
       if ((await files(item,id))[kind]) continue;
-      status(kind==="pdf"?"正在下载原文":"正在用 "+model+" 翻译和编译，完成后自动归档");
-      let result=await worker(dir,kind,id,model);
+      let ready=desktopPDF && kind==="zh";
+      status(ready?"正在添加中文译文":kind==="pdf"?"正在下载原文":"正在用 "+model+" 翻译和编译，完成后自动归档");
+      let result=ready?{path:desktopPDF}:await worker(dir,kind,id,model);
       if (item.deleted || !Zotero.Items.get(item.id)) throw Error("原条目已删除");
       if ((await files(item,id))[kind]) continue;
       await Zotero.Attachments.importFromFile({file:result.path,parentItemID:item.id,
         title:(kind==="pdf"?"arXiv 原文 · ":"Codex HJFY 中文译文 · ")+id,contentType:"application/pdf"});
     }
+    const checked=await files(item,id);
+    if (!checked.pdf || !checked.zh) throw Error("未能核验原文和译文，请重试");
     await win.IOUtils.remove(dir,{recursive:true});
     status("原文和译文已就绪");
     return item.id;
   } finally { active.delete(base); }
 }
 function add(win) {
+  watchDesktop(win);
   let doc=win.document, tools=doc.getElementById("menu_ToolsPopup");
   if (!tools || doc.getElementById(menuID)) return;
   let menu=doc.createXULElement("menuitem");
@@ -163,6 +209,8 @@ async function startup(data) {
   for (let win of Zotero.getMainWindows()) add(win);
 }
 function onMainWindowLoad({window}) { add(window); }
-function onMainWindowUnload({window}) { window.document.getElementById(menuID)?.remove(); window.document.getElementById(menuID+"-models")?.remove(); }
+function onMainWindowUnload({window}) {
+  window.clearInterval(inboxTimers.get(window)); inboxTimers.delete(window);
+  window.document.getElementById(menuID)?.remove(); window.document.getElementById(menuID+"-models")?.remove(); }
 function shutdown() { for (let window of Zotero.getMainWindows()) onMainWindowUnload({window}); }
 

@@ -94,12 +94,18 @@ def enqueue(*args):
     if not pairs:
         status.set('请粘贴 arXiv 编号、链接或选择 PDF。');return 'break'
     n=0
+    recheck=[]
     for src,route in pairs:
         last,created=jobs.add(src,route);n+=int(created)
+        if not created and auto.get() and route=='arXiv' and last.state=='已完成' and not last.archiving and last not in recheck:
+            recheck.append(last)
     entry.delete('1.0','end');entry.insert('1.0','\n'.join(bad))
     jobs.pump()
     table.selection_set(last.uid);table.see(last.uid)
     status.set(f'已加入 {n} 篇'+(f'，跳过 {len(pairs)-n} 个重复项' if n<len(pairs) else '')+(f'，{len(bad)} 项未识别，已留在输入框' if bad else ''))
+    if recheck:
+        status.set(f'复用 {len(recheck)} 篇本地译稿，正在核对 Zotero 附件。')
+        for task in recheck:archive(task,True)
     return 'break'
 def clip():
     try:s=win.clipboard_get()
@@ -128,6 +134,21 @@ def archive(t,automatic=False):
     t.warning=' · 请查排版日志' if '排版日志' in t.detail else ''
     t.manual=not automatic
     t.archiving=True;t.detail='正在匹配 Zotero…';refresh()
+    if t.route=='arXiv':
+        from zotero_bridge import archive_arxiv
+        def progress(text):
+            t.detail=text
+            refresh()
+        def imported(key):
+            t.manual=t.archiving=False
+            progress('原文和译文已就绪 · '+key+t.warning)
+        def failed(msg):
+            t.manual=t.archiving=False
+            progress('归档失败 · '+msg)
+            status.set('译稿已保留。'+msg)
+            if not automatic:messagebox.showerror('Zotero',msg,parent=win)
+        async_do(lambda:archive_arxiv(t.source,t.path,lambda text:post(progress,text)),imported,failed)
+        return
     def find():
         z=Zotero()
         return z,z.match(t.source,ROOT)
@@ -262,7 +283,7 @@ if __name__=='__main__':
     btn(row,'选 PDF',pick).pack(side='left',padx=4)
     go=btn(row,'加入队列',enqueue,True);go.pack(side='left',padx=(0,6))
     row=tk.Frame(box,bg=BG);row.pack(fill='x',pady=(8,13))
-    tk.Checkbutton(row,text='自动归档到唯一匹配的 Zotero 条目',variable=auto,command=store,activebackground=BG,**label).pack(side='left')
+    tk.Checkbutton(row,text='自动归档到 Zotero（arXiv 自动建条目）',variable=auto,command=store,activebackground=BG,**label).pack(side='left')
     parallel=ttk.Combobox(row,textvariable=limit,values=list(range(1,7)),width=3,state='readonly',font=font)
     parallel.pack(side='right');parallel.bind('<<ComboboxSelected>>',change_limit)
     tk.Label(row,text='并行篇数  ',**label).pack(side='right')
