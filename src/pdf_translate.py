@@ -55,10 +55,8 @@ if __name__=='__main__' and '--inspect' in sys.argv:
  sys.exit()
 model=os.getenv('HJFY_MODEL','gpt-6-luna')
 def translate():
-    exe=os.getenv('HJFY_CODEX') or shutil.which('codex.cmd') or shutil.which('codex')
-    if os.name=='nt' and not os.getenv('HJFY_CODEX'):
-        app=sp.check_output(['powershell.exe','-NoProfile','-Command',"(Get-AppxPackage OpenAI.Codex).InstallLocation"],text=True).strip()
-        if app and (fp:=Path(app)/'app/resources/codex.exe').exists():exe=str(fp)
+    from codex_runtime import executable
+    exe=executable()
     groups=[]
     for key,r in rows.items():
         if not groups or sum(map(len,groups[-1].values()))>9000:groups.append({})

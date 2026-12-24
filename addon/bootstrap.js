@@ -27,8 +27,31 @@ const modelPref="codexHjfyImport.model";
 function selectedModel() {
   return Zotero.Prefs.get(modelPref) || "gpt-6-luna";
 }
-async function addModels(win,tools) {
-  let doc=win.document;
+async function prepareWorker(win,id) {
+    let dir=Services.env.get("LOCALAPPDATA")+"\\LunaPaper\\imports\\"+id+"-"+Date.now();
+    await win.IOUtils.makeDirectory(dir,{createAncestors:true});
+    let read=async name=>{ let response=await win.fetch(root+name); return response.text(); };
+    await win.IOUtils.writeUTF8(dir+"\\worker.py",await read("worker.py"));
+    await win.IOUtils.write(dir+"\\engine.pyz",win.Uint8Array.from(win.atob(await read("engine.b64")),c=>c.charCodeAt(0)));
+    return dir;
+}
+let listing;
+const modelObservers=new Map();
+function listModels() {
+  if (!listing) listing=discoverModels(Zotero.getMainWindow());
+  return listing;
+}
+async function discoverModels(win) {
+  try {
+    let dir=await prepareWorker(win,"models");
+    try {
+      const {models}=await worker(dir,"models","list","gpt-6-luna");
+      if (models.length) {
+        if (!models.includes(selectedModel())) Zotero.Prefs.set(modelPref,models[0]);
+        return {choices:models,origin:"本机 Codex"};
+      }
+    } finally { await win.IOUtils.remove(dir,{recursive:true}); }
+  } catch(e) { Zotero.debug(String(e)); }
   let choices=[];
   try {
     let home=Services.env.get("CODEX_HOME") || Services.env.get("USERPROFILE")+"\\.codex";
@@ -36,8 +59,13 @@ async function addModels(win,tools) {
     choices=cache.models.filter(m=>m.visibility==="list" && /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(m.slug)
       && (!m.supported_reasoning_levels?.length || m.supported_reasoning_levels.some(l=>l.effort==="low"))).map(m=>m.slug);
   } catch(e) { Zotero.debug(String(e)); }
-  if (!choices.length) choices=[selectedModel()];
+  if (!choices.length) return {choices:[selectedModel()],origin:"未连接 Codex，保留当前模型"};
   if (!choices.includes(selectedModel())) Zotero.Prefs.set(modelPref,choices[0]);
+  return {choices,origin:"Codex 本地缓存"};
+}
+async function addModels(win,tools) {
+  const doc=win.document;
+  const {choices}=await listModels();
   if (!doc.getElementById(menuID) || doc.getElementById(menuID+"-models")) return;
   let menu=doc.createXULElement("menu"), popup=doc.createXULElement("menupopup");
   menu.id=menuID+"-models";
@@ -54,6 +82,7 @@ async function addModels(win,tools) {
     option.addEventListener("command",()=>{ Zotero.Prefs.set(modelPref,slug); refresh(); });
     popup.appendChild(option);
   }
+  modelObservers.set(win,Zotero.Prefs.registerObserver(modelPref,refresh));
   popup.addEventListener("popupshowing",refresh);
   refresh();
   tools.appendChild(menu);
@@ -142,11 +171,7 @@ async function processPaper(win,id,status,desktopPDF=null) {
   active.add(base);
   try {
     let collection=desktopPDF ? null : pane.getSelectedCollection();
-    let dir=Services.env.get("LOCALAPPDATA")+"\\LunaPaper\\imports\\"+id+"-"+Date.now();
-    await win.IOUtils.makeDirectory(dir,{createAncestors:true});
-    let read=async name=>{ let response=await win.fetch(root+name); return response.text(); };
-    await win.IOUtils.writeUTF8(dir+"\\worker.py",await read("worker.py"));
-    await win.IOUtils.write(dir+"\\engine.pyz",win.Uint8Array.from(win.atob(await read("engine.b64")),c=>c.charCodeAt(0)));
+    let dir=await prepareWorker(win,id);
     status("正在匹配文献");
     let item=await find(base);
     if (!item) {
@@ -221,12 +246,19 @@ function add(win) {
 async function startup(data) {
   root=data.rootURI;
   await Zotero.initializationPromise;
+  Zotero.CodexHjfyImport={list:listModels};
+  await Zotero.PreferencePanes.register({
+    id:"codex-hjfy-import-prefs",pluginID:data.id,label:"Codex HJFY",
+    src:root+"preferences.xhtml",scripts:[root+"preferences.js"]
+  });
   for (let win of Zotero.getMainWindows()) add(win);
 }
 function onMainWindowLoad({window}) { add(window); }
 function onMainWindowUnload({window}) {
+  if (modelObservers.has(window)) Zotero.Prefs.unregisterObserver(modelObservers.get(window));
+  modelObservers.delete(window);
   window.clearInterval(inboxTimers.get(window)); inboxTimers.delete(window);
   window.document.getElementById(menuID+"-library")?.remove();
   window.document.getElementById(menuID)?.remove(); window.document.getElementById(menuID+"-models")?.remove(); }
-function shutdown() { for (let window of Zotero.getMainWindows()) onMainWindowUnload({window}); }
+function shutdown() { delete Zotero.CodexHjfyImport; for (let window of Zotero.getMainWindows()) onMainWindowUnload({window}); }
 

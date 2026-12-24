@@ -1,0 +1,12 @@
+<groupbox style="padding: 12px;">
+  <html:h2 style="margin: 0 0 12px">Codex HJFY</html:h2>
+  <description>在「工具」菜单选择「导入并翻译 arXiv 论文」，输入编号或链接。已有条目和附件会优先复用。</description>
+  <html:label for="chj-model" style="margin:18px 0 6px;font-weight:600">Codex 模型</html:label>
+  <html:select id="chj-model" style="padding:5px 8px;min-height:32px;font:inherit;width:100%" disabled="disabled">
+    <html:option>正在读取本机 Codex…</html:option>
+  </html:select>
+  <description id="chj-origin" style="margin:6px 0;opacity:.8"/>
+  <description>推理强度为 Low。选择后自动保存，与工具菜单同步。切换模型不会重新翻译已有译文。</description>
+  <html:h3 style="margin:18px 0 6px">运行环境</html:h3>
+  <description>使用已登录的本机 Codex 和 Python 3.12（py -3.12）。首次编译自动下载 HJFY 引擎。翻译会将论文内容发送给 Codex，请仅处理可信来源的论文。</description>
+</groupbox>

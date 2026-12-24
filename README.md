@@ -2,15 +2,36 @@
 
 Windows 上的独立 Zotero 10 插件。通过 arXiv 编号或链接保存论文，用本机 Codex CLI 翻译 LaTeX 源码，再用 [hjfy-pdflatex](https://github.com/nwind/hjfy-pdflatex) 编译中文 PDF。无需分屏插件或 Zotero 本地 HTTP API。
 
-## 安装和使用
+## 运行环境
 
-1. 安装 Python 3.12（含 Windows Python Launcher），运行 `py -3.12 -m pip install pywin32`。登录本机 Codex，确认账号可使用所选模型。首次编译会下载并校验 HJFY 引擎。
-2. 在 Zotero 的「工具 → 插件」中打开齿轮菜单，选择「从文件安装插件」，选中 [codex-hjfy.xpi](./codex-hjfy.xpi)。
-3. 选择「工具 → Codex HJFY · 导入并翻译 arXiv 论文…」，输入如 `2512.15603v1`、`https://arxiv.org/abs/2512.15603` 或 PDF 链接。一次输入一篇，翻译时保持 Zotero 运行。
+| 组件 | 用途与安装要求 |
+| --- | --- |
+| Windows x64、Zotero 10 | 使用 Zotero 插件或从桌面版自动归档 arXiv 论文。桌面版单独翻译不要求启动 Zotero。 |
+| Python 3.12 x64 | 安装 Python Launcher、pip。插件通过 `py -3.12` 运行。桌面版还需 Tcl/Tk。 |
+| 原生 Codex | 已登录的 Windows Codex 桌面应用内置 CLI，或 PATH 中的 `codex.exe` / `codex.cmd`。也可用 `HJFY_CODEX` 指定 CLI 可执行文件的绝对路径。无需在插件内填写 API Key。 |
+| Python 依赖 | pywin32 用于进程管理和文件锁，PyMuPDF 用于 PDF 处理和标题提取，fonttools 用于桌面版 PDF 字体处理。见 [requirements.txt](requirements.txt)。 |
+| PowerShell、curl.exe、网络 | 需要能访问 arXiv、GitHub Releases 和 Codex 服务。首次编译会自动下载并校验 [hjfy-pdflatex v0.1.4](https://github.com/nwind/hjfy-pdflatex/releases/tag/v0.1.4) 的 Windows x64 包。无需手动安装完整 TeX 发行版。 |
+
+## 安装和检查
+
+下载并解压仓库，在项目根目录打开 PowerShell，执行以下命令。安装依赖和运行插件必须使用同一个 Python 3.12 环境。
+
+```powershell
+py -3.12 -m pip install -r requirements.txt
+py -3.12 check_env.py
+```
+
+[环境检查脚本](check_env.py) 检查 Python、依赖、Codex 登录状态和可用模型，不提交翻译。只下载 XPI 时，也可执行 `py -3.12 -m pip install pywin32 PyMuPDF fonttools`。本机验证版本为 Zotero 10.0.11、pywin32 312、PyMuPDF 1.28.2 和 fonttools 4.66.1。
+
+1. 安装并登录 Codex。若更改了环境变量，请重启 Zotero。
+2. 下载 [codex-hjfy.xpi](https://github.com/sakur7a/zotero-codex-hjfy/raw/refs/heads/main/codex-hjfy.xpi)。打开 Zotero 的「工具 → 插件」，在齿轮菜单中选择「从文件安装插件」。如已装旧版 Codex HJFY Paper，可单独移除旧版。HJFY Split Reader 可保留。
+3. 打开「工具 → Codex HJFY · 导入并翻译 arXiv 论文…」，输入如 `2512.15603v1`、`https://arxiv.org/abs/2512.15603` 或 PDF 链接。一次输入一篇，翻译时保持 Zotero 运行。
 
 ## 选择模型
 
-在「工具 → Codex HJFY · 翻译模型」中选择。插件与桌面版分别保存选择，默认使用 `gpt-6-luna`，推理强度为 Low。启动时读取本机 Codex 模型缓存，只列出可见且支持 Low 的模型。切换模型不会重译 Zotero 已有的中文附件。需要测试另一模型时，可选择一篇尚未翻译的论文。
+在「编辑 → 设置 → Codex HJFY」的下拉框选择模型。选择会自动保存，并与「工具 → Codex HJFY · 翻译模型」同步。桌面版在右上角选择，单独保存设置。
+
+两个入口使用同一套原生 Codex 调用逻辑。启动时优先通过 `codex app-server` 的 `model/list` 查询支持 Low 的可见模型，失败时回退到本机 Codex 缓存。翻译由 `codex exec` 执行，默认使用 `gpt-6-luna`，不可用时选择列表首项。切换模型不会重译已有的 Zotero 中文附件。
 
 ## 与浏览器 Connector 配合
 
@@ -36,4 +57,4 @@ Windows 上的独立 Zotero 10 插件。通过 arXiv 编号或链接保存论文
 
 ## 开发
 
-运行 `py -3.12 package.py` 打包，运行 `node --test test_plugin.cjs` 测试插件逻辑。独立桌面版仍可用，详见 [桌面版说明](DESKTOP.md)。
+运行 `py -3.12 package.py` 打包 XPI。桌面版打包需要 pip 内置的 distlib 启动器。Node.js 仅用于 JavaScript 测试，运行 `node --test test_plugin.cjs` 测试插件逻辑。独立桌面版仍可用，详见 [桌面版说明](DESKTOP.md)。

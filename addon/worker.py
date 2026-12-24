@@ -27,6 +27,10 @@ def valid(path):
         return b'%%EOF' in f.read()
 
 def run():
+    if action=='models':
+        sys.path.insert(0,str(Path(__file__).with_name('engine.pyz')))
+        from codex_runtime import native_models
+        return dict(models=native_models())
     if not re.fullmatch(r'[0-9]{4}\.[0-9]{4,5}(v[1-9][0-9]*)?',ident):
         raise ValueError('无效 arXiv 编号')
     if action=='meta':

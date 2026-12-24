@@ -1,10 +1,10 @@
 # Codex HJFY
 
-Codex HJFY 的 Windows 桌面客户端。粘贴 arXiv 编号或链接，用本机 Codex CLI 翻译论文源码，再由 [hjfy-pdflatex](https://github.com/nwind/hjfy-pdflatex) 编译中文 PDF。可将译文作为附件归档到 Zotero 10 已有条目。
+Codex HJFY 的 Windows 桌面客户端。粘贴 arXiv 编号或链接，用本机 Codex CLI 翻译论文源码，再由 [hjfy-pdflatex](https://github.com/nwind/hjfy-pdflatex) 编译中文 PDF。归档 arXiv 论文时优先复用 Zotero 10 条目，缺少时自动新建。
 
 ## 运行
 
-在 Windows 上安装带 Tk 的 Python 3.12，登录 Codex CLI，确认账号可使用所选模型。在项目目录运行 `py -3.12 -m pip install -r requirements.txt`，然后双击 `Codex-HJFY.cmd`。也可以运行 `py -3.12 src`。
+先按 [运行环境](README.md#运行环境) 检查依赖。在 Windows 上安装带 Tk 的 Python 3.12，登录 Codex CLI，确认账号可使用所选模型。在项目目录运行 `py -3.12 -m pip install -r requirements.txt`，然后双击 `Codex-HJFY.cmd`。也可以运行 `py -3.12 src`。
 
 用 `py -3.12 package_desktop.py` 生成本机使用的 `Codex HJFY.exe`。启动器依赖打包时的 Python 安装路径。右上角可选择本机 Codex 中支持 Low 的模型，选择会自动保存，对接下来启动的任务生效。插件和桌面版各自保存选择。
 

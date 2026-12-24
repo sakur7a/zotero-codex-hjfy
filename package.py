@@ -9,6 +9,6 @@ with ZipFile(engine,'w',ZIP_DEFLATED) as z:
         if f.stem not in ('app','paperqueue','zotero_local','zotero_bridge'):
             z.write(f,f.name)
 with ZipFile(root/'codex-hjfy.xpi','w',ZIP_DEFLATED) as z:
-    for name in ('manifest.json','bootstrap.js','worker.py'):
+    for name in ('manifest.json','bootstrap.js','worker.py','preferences.xhtml','preferences.js'):
         z.write(root/'addon'/name,name)
     z.writestr('engine.b64',__import__('base64').b64encode(engine.getvalue()))

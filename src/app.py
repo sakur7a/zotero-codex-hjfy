@@ -279,6 +279,14 @@ if __name__=='__main__':
         store()
         status.set("后续任务将使用 "+jobs.model+" · Low")
     selector.bind("<<ComboboxSelected>>",select_model)
+    from codex_runtime import native_models
+    def update_choices(values):
+        if values:
+            selector.configure(values=values)
+            if jobs.model not in values:
+                selector.set(values[0])
+                select_model(None)
+    async_do(native_models,update_choices,lambda msg:status.set("使用本地模型缓存"))
     tk.Label(top,text="翻译模型  ",**label).pack(side="right")
     tk.Label(box,text='粘贴 arXiv 编号或论文链接，每行一篇。也可以多选 PDF。',**label).pack(anchor='w',pady=(12,5))
     row=tk.Frame(box,bg='white',highlightbackground='#C9D6CF',highlightthickness=1);row.pack(fill='x')
