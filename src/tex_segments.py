@@ -60,6 +60,10 @@ def token_end(s, m):
         return i+1,True
     name=cmd[1]
     j=cmd.end()
+    if name in ('vbox','hbox','vtop','halign','valign'):
+        # 'to' and 'spread' are TeX primitives here, not prose.
+        spec=re.match(r'\s*(?:to|spread)\b\s*(?:[+-]?(?:\d+\.?\d*|\.\d+)\s*)?(?:\\[A-Za-z@]+|(?:true\s*)?(?:pt|em|ex|in|mm|cm|bp|pc|sp|mu|dd|cc)\b)',s[j:])
+        return j+(spec.end() if spec else 0),True
     if name=='verb' and j<len(s):
         stop=s.find(s[j],j+1)
         return (stop+1 if stop>=0 else len(s)),False

@@ -170,6 +170,64 @@ def review(session,items,results,glossary,topic,meanings,mode):
         print('WARN 首段校对未通过，保留已校验的初译',flush=True)
 
 
+def validate_or_recover(session, raw, data, mode):
+    """Keep valid rows. If the model lost TeX tokens, translate only their text gaps."""
+    batch=data['blocks']
+    try:
+        return unpack(raw,batch,mode)
+    except ValueError:
+        if mode!='tex':
+            raise
+    from tex_segments import TOKEN
+    obj=json.loads(raw)
+    rows=obj['translations']
+    if not isinstance(rows,dict) or not set(rows).intersection(batch):
+        raise ValueError('无有效文本块')
+    result={}
+    gaps={}
+    plans={}
+    for k,source in batch.items():
+        try:
+            unpack(json.dumps({'translations':{k:rows.get(k)}}),{k:source},mode)
+            result[k]=rows[k]
+            continue
+        except ValueError:
+            pass
+        plan=[]
+        pos=0
+        for match in list(TOKEN.finditer(source))+[None]:
+            end=match.start() if match else len(source)
+            span=source[pos:end]
+            if re.search('[a-zA-Z]{2}',span):
+                key=f'{k}.{len(plan)}'
+                gaps[key]=span.strip()
+                plan.extend([span[:len(span)-len(span.lstrip())],(key,),span[len(span.rstrip()):]])
+            else:
+                plan.append(span)
+            if match:
+                plan.append(match[0])
+                pos=match.end()
+        plans[k]=plan
+    if gaps:
+        print('FIX 自动分离排版标记，局部补译文本块 '+','.join(plans),flush=True)
+        request=dict(topic=data['topic'],glossary=data['glossary'],
+                     originals={k:batch[k] for k in plans},hints={k:data.get('hints',{}).get(k,{}) for k in plans},blocks=gaps)
+        instructions=PROMPT+'\nTranslate ONLY blocks. Each block is a text gap between immutable tokens. Read originals for context only. Do not repeat any placeholder, number or command outside the gap. The program will reinsert them. Keep gap order and original units.'
+        def validate_gaps(reply):
+            values,_=unpack(reply,gaps,'tex')
+            for key,value in values.items():
+                if re.findall(r'\d+',value)!=re.findall(r'\d+',gaps[key]):
+                    raise ValueError('补译片段新增或丢失数字')
+            return values
+        values=session.request(instructions,request,validate_gaps)
+    else:
+        values={}
+    for k,plan in plans.items():
+        result[k]=''.join(values[part[0]] if isinstance(part,tuple) else part for part in plan)
+    obj['translations']=result
+    return unpack(json.dumps(obj,ensure_ascii=False),batch,mode)
+
+
 def translate_blocks(items, mode, model, cache, context='', progress=None, meanings=None):
     if not items: return {}
     session=Session(model,cache)
@@ -198,7 +256,7 @@ def translate_blocks(items, mode, model, cache, context='', progress=None, meani
             data['hints']={k:meanings[k] for k in batch if meanings.get(k)}
         data['blocks']=batch
         try:
-            translated,terms=session.request(instructions,data,lambda raw:unpack(raw,batch,mode))
+            translated,terms=session.request(instructions,data,lambda raw:validate_or_recover(session,raw,data,mode))
         except ValueError as exc:
             raise ValueError(f'第 {i} 批 {exc}') from exc
         results.update(translated)

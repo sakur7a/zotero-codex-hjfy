@@ -13,6 +13,37 @@ from paper_translation import translate_blocks, unpack
 
 
 class Pipeline(TestCase):
+    def test_layout_primitives_are_not_translation_blocks(self):
+        text=r"""\vbox to 5cm{\vfil\includegraphics[width=\linewidth]{a.png}\vfil}
+\hbox spread 1em{Translate only this label}
+\vtop to \textheight{\vfil}
+\caption{Second caption}"""
+        pieces=extract(text)
+        self.assertEqual([part[0] for part in pieces if isinstance(part,tuple)],
+                         ['Translate only this label','Second caption'])
+        self.assertEqual(text,''.join(v if isinstance(v,str) else restore(v,v[0]) for v in pieces))
+
+    def test_recover_only_invalid_rows(self):
+        calls=[]
+        def run(args,input,**kwargs):
+            payload=json.loads(input.decode().splitlines()[-1])
+            calls.append(payload)
+            if len(calls)==1:
+                reply={'1':'摘要','2':'超过 [[H0]][[H1]] 百万个组件'}
+            else:
+                self.assertEqual(list(payload['blocks'].values()),['Over','million','components'])
+                reply=dict(zip(payload['blocks'],['超过','百万','个组件']))
+            Path(args[-2]).write_text(json.dumps({'translations':reply}),encoding='utf8')
+            return SimpleNamespace(returncode=0)
+        with TemporaryDirectory() as d, patch('paper_translation.executable',return_value='fake'), patch('paper_translation.subprocess.run',side_effect=run):
+            blocks={'1':'Abstract','2':'Over [[H0]][[H1]] million[[H2]] components'}
+            for _ in range(2):
+                translated=translate_blocks(blocks,'tex','test',d)
+                self.assertEqual(translated['1'],'摘要')
+                final=restore((blocks['2'],[r'\textbf{','24.6','}']),translated['2'])
+                self.assertEqual(final,r'超过 \textbf{24.6 百万} 个组件')
+            self.assertEqual(len(calls),2)
+
     def test_roundtrip(self):
         s=r"""\documentclass{article}
 \newcommand{\name}{Untranslated Model}
