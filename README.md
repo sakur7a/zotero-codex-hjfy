@@ -1,14 +1,21 @@
 # Codex HJFY
 
-从 Luna Paper 恢复的 Windows 桌面翻译工具。粘贴 arXiv 编号或链接，用本机 Codex CLI 翻译论文源码，再由 [hjfy-pdflatex](https://github.com/nwind/hjfy-pdflatex) 编译中文 PDF。可将译文作为附件归档到 Zotero 10 已有条目。
+Windows 上的独立 Zotero 10 插件。通过 arXiv 编号或链接保存论文，用本机 Codex CLI 翻译 LaTeX 源码，再用 [hjfy-pdflatex](https://github.com/nwind/hjfy-pdflatex) 编译中文 PDF。无需分屏插件或 Zotero 本地 HTTP API。
 
-## 运行
+## 安装和使用
 
-在 Windows 上安装带 Tk 的 Python 3.12，登录 Codex CLI，确认账号可以使用 gpt-6-luna。在项目目录运行 `py -3.12 -m pip install -r requirements.txt`，然后双击 `Codex-HJFY.cmd`。也可以运行 `py -3.12 src`。
+1. 安装 Python 3.12（含 Windows Python Launcher），运行 `py -3.12 -m pip install pywin32`。登录本机 Codex，确认可用 `gpt-6-luna`。首次编译会下载并校验 HJFY 引擎。
+2. 在 Zotero 的「工具 → 插件」中打开齿轮菜单，选择「从文件安装插件」，选中 [codex-hjfy.xpi](./codex-hjfy.xpi)。
+3. 选择「工具 → Codex HJFY · 导入并翻译 arXiv 论文…」，输入如 `2512.15603v1`、`https://arxiv.org/abs/2512.15603` 或 PDF 链接。一次输入一篇，翻译时保持 Zotero 运行。
 
-1. 粘贴编号（如 2610.18933）、arXiv 摘要或 PDF 链接，每行一篇。按回车加入队列。
-2. 首次编译会下载并校验 HJFY 引擎。翻译会向 Codex 发送论文内容并使用个人额度，请只处理可信来源和允许提交的论文。
-3. 如需归档，在 Zotero 设置的高级页面启用本地 API，保持 Zotero 运行。在翻译窗口勾选“自动归档到唯一匹配的 Zotero 条目”，首次写入按 Zotero 提示授权。
-4. 只有唯一匹配时才自动添加中文附件。没有匹配或匹配多个条目时，请使用“添加到 Zotero”手动选择。程序不会新建文献条目。连接失败时译文保留在本地。
+## 与浏览器 Connector 配合
 
-沿用 `%LOCALAPPDATA%\LunaPaper` 下的设置、队列和译文。运行 `py -3.12 test_archive.py` 测试输入解析和条目匹配，不会写入真实文献库。
+- 已保存的论文按编号匹配个人库中的 URL、DOI、Archive ID 和 Extra 等字段。匹配时忽略版本号，保留已有条目、笔记和附件。多条命中时请先选中目标条目。
+- 未匹配时读取 arXiv 标题、作者和日期，创建预印本条目，并加入当前选中的个人分类。只操作「我的文库」。
+- 先补原文，再补译文。已有可用 PDF 会按标题、文件名和来源识别，未知版本的原文默认复用。若论文只有补充材料且文件名未标明，可能被当作原文。无法从元数据识别编号的条目可能重复创建。
+- 复用同编号的 Luna Paper 中文 PDF。翻译失败后可再次输入，保留已成功导入的原文。无 LaTeX 源码的论文暂不支持翻译。
+- 仅处理可信论文。翻译会向 Codex 发送论文内容并使用个人额度。缓存和失败日志位于 `%LOCALAPPDATA%\LunaPaper`。
+
+## 开发
+
+运行 `py -3.12 package.py` 打包，运行 `node --test test_plugin.cjs` 测试插件逻辑。独立桌面版仍可用，详见 [桌面版说明](DESKTOP.md)。

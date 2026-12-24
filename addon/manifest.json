@@ -1,0 +1,16 @@
+{
+  "manifest_version": 2,
+  "name": "Codex HJFY",
+  "version": "1.0.0",
+  "description": "通过 arXiv 编号或链接导入论文并用 Codex 翻译，自动归档原文和中文 PDF。",
+  "homepage_url": "https://github.com/sakur7a/zotero-codex-hjfy",
+  "applications": {
+    "zotero": {
+      "id": "codex-hjfy-import@sakur7a.github.io",
+      "strict_min_version": "10.0",
+      "strict_max_version": "10.0.*",
+      "update_url": "https://github.com/sakur7a/zotero-codex-hjfy/releases/latest/download/update.json"
+    }
+  },
+  "author": "sakur7a"
+}
