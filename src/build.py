@@ -29,9 +29,8 @@ fix_listings(dest)
 exe=next((root/'work/bin').rglob('hjfy-pdflatex.exe'))
 fonts=Path(os.environ['LOCALAPPDATA'])/'Microsoft/Windows/Fonts'
 args=[str(exe),'-fmt=pdflatex','-progname=pdflatex','-no-shell-escape','-interaction=nonstopmode','-halt-on-error','-file-line-error']
-for flag,weight in [('serif','Regular'),('serif-bold','Bold')]:
-    f=fonts/f'SourceHanSerifCN-{weight}.otf'
-    if f.exists():os.environ['HJFY_CJK_'+flag.upper().replace('-','_')]=str(f)
+from typography import configure_serif
+configure_serif(os.environ, [fonts,root/'fonts',Path(os.environ['SystemRoot'])/'Fonts'])
 from layout import typeset
 typeset(sources(dest,main))
 style=dest/'cvpr.sty'

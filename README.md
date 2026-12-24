@@ -51,6 +51,12 @@ py -3.12 check_env.py
 
 可在 %LOCALAPPDATA%\\LunaPaper\\data\\work 下对应任务的 batches 子目录查看 glossary.json 和 quality.json。后者包含命中术语、保护数量、抽查段落、拒绝的改动、请求数等信息，不是翻译质量评分。日志和缓存可能包含原文，请不要公开。
 
+## 中文强调字体
+
+LaTeX 译稿使用思源宋体 CN 时，1.7.1 起会为中文强调文字选用同系列 Medium，缺少时依次尝试 SemiBold、Bold。英文斜体和数学公式继续交给原模板处理。原始 TeX 的强调命令保持不变。
+
+字体文件可放在 Windows 用户字体目录、系统字体目录或 %LOCALAPPDATA%\LunaPaper\data\fonts 下，文件名如 SourceHanSerifCN-Regular.otf 和 SourceHanSerifCN-Medium.otf。可从 [Adobe 思源宋体](https://github.com/adobe-fonts/source-han-serif/tree/release/SubsetOTF/CN) 获取。字体未打包进插件。已设置的 HJFY_CJK_ITALIC 优先；使用其他正文字族时沿用原有配置。
+
 ## 与浏览器 Connector 配合
 
 - 已保存的论文按编号匹配个人库中的 URL、DOI、Archive ID 和 Extra 等字段。匹配时忽略版本号，保留已有条目、笔记和附件。多条命中时请先选中目标条目。
