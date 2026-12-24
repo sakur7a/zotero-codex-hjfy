@@ -1,5 +1,6 @@
 """Shared, local PDF library. Zotero-managed attachments are never edited."""
 from pathlib import Path
+from ai_terminology import read_resource
 from html import escape
 from urllib.parse import quote
 from datetime import datetime
@@ -72,6 +73,14 @@ def migrate():
             shutil.copystat(old,new)
     marker.touch()
 
+def display_tag(tag):
+    match = re.fullmatch(r"(luna|gpt-[A-Za-z0-9_.-]+?)(?:-v(\d+\.\d+\.\d+))?",tag)
+    if match:
+        model = "gpt-6-luna" if match[1]=="luna" else match[1]
+        return model, model+(" · v"+match[2] if match[2] else "")
+    return tag,tag or "—"
+
+
 def rebuild():
     with mutex('codex-hjfy-library'):
         LIBRARY.mkdir(parents=True,exist_ok=True)
@@ -105,12 +114,19 @@ def rebuild():
             titles[key]=text
             date=datetime.fromtimestamp(stat.st_mtime).strftime('%Y-%m-%d')
             href=quote(rel)
-            source=f'<a href="https://arxiv.org/abs/{ident}">{ident}</a>' if match else ident
-            row=f'<tr><td><a href="{href}">{escape(text)}</a><small>{escape(pdf.name)}</small></td><td>{source}</td><td>{escape(tag or "—")}</td><td>{date}</td></tr>'
+            model,version=display_tag(tag)
+            source=(f'<a class="link" href="https://arxiv.org/abs/{ident}" aria-label="打开 arXiv {ident}">'
+                    f'{ident} <svg><use href="#open"/></svg></a>') if match else ident
+            base=match[1] if match else ''
+            row=(f'<tr><td><div class="file"><svg aria-hidden="true"><use href="#paper"/></svg><div>'
+                 f'<a href="{href}" class="title" data-base="{base}" data-model="{escape(model)}">{escape(text)}</a>'
+                 f'<small>{escape(pdf.name)}</small></div></div></td><td>{source}</td>'
+                 f'<td>{escape(version)}</td><td><time>{date}</time></td></tr>')
             rows.append((stat.st_mtime_ns,row))
         body=''.join(r for _,r in sorted(rows,reverse=True))
         write(cache,json.dumps(titles,ensure_ascii=False))
-        write(LIBRARY/INDEX,HTML.replace('<!--count-->',str(len(rows))).replace('<!--ids-->',str(len(ids))).replace('<!--rows-->',body))
+        template=read_resource('library.html').replace('<!--logo-->',read_resource('mark.svg'))
+        write(LIBRARY/INDEX,template.replace('<!--count-->',str(len(rows))).replace('<!--ids-->',str(len(ids))).replace('<!--rows-->',body))
     return LIBRARY/INDEX
 
 def refresh_index():
@@ -118,35 +134,3 @@ def refresh_index():
         rebuild()
     except Exception as exc:
         print('WARN 译文索引更新失败：',exc,flush=True)
-
-HTML="""<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>译文库 · Codex HJFY</title>
-<style>
-body{margin:0 auto;padding:4vw;max-width:1120px;color:#183b38;background:#fafbf9;font:15px/1.6 "Microsoft YaHei UI",sans-serif}
-header{border-top:3px solid #126457;padding-top:18px;color:#126457;font-weight:600;letter-spacing:.08em}
-h1{font-size:32px;margin:20px 0 4px}p,small{color:#627471}p{margin:0 0 22px}
-input{font:inherit;padding:12px 16px;border:1px solid #adc3bc;border-radius:8px;width:100%;box-sizing:border-box;background:white}
-table{width:100%;border-collapse:collapse;text-align:left;margin-top:20px}
-th,td{padding:15px 10px;border-bottom:1px solid #dbe5e2;white-space:nowrap}
-th{font-size:13px;color:#526965}td:first-child{white-space:normal;overflow-wrap:anywhere}
-a{color:#126457;text-decoration:none}td:first-child a{font-weight:600;color:#153733}
-a:hover{text-decoration:underline}small{display:block;margin-top:4px;font:12px/1.6 Consolas,monospace}
-tbody tr:hover{background:#eff6f2}section{overflow-x:auto}output{font-size:14px;color:#126457}
-@media(max-width:720px){td:first-child{min-width:245px}}
-</style><header>CODEX HJFY</header><h1>译文库</h1>
-<p><!--count--> 份 PDF · <!--ids--> 个 arXiv 编号　点击标题阅读译文，点击编号查看原文页面。</p>
-<input type="search" aria-label="搜索译文" placeholder="搜索标题、文件名、arXiv 编号或模型"><output></output>
-<section><table><thead><tr><th>论文与文件名</th><th>来源</th><th>模型或版本</th><th>更新日期</th></tr></thead>
-<tbody><!--rows--></tbody></table></section>
-<script>
-const q=document.querySelector('input');
-q.oninput=()=>{
- const terms=q.value.toLowerCase().trim().split(/\\s+/);
- let n=0;
- for(const row of document.querySelectorAll('tbody tr')){
-  row.hidden=!terms.every(t=>row.textContent.toLowerCase().includes(t));
-  if(!row.hidden)n++;
- }
- document.querySelector('output').textContent=q.value?'找到 '+n+' 份译文':'';
-};
-</script></html>"""

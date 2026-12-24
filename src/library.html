@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>译文库 · Codex HJFY</title>
+<style>
+:root{color-scheme:light dark;--page:#f5f7fb;--paper:#fff;--ink:#17243a;--text:#394961;--muted:#63718b;--line:#dfe5ef;--soft:#edf2ff;--hover:#f7f9ff;--blue:#2854ce}
+@media(prefers-color-scheme:dark){
+ :root{--page:#171d29;--paper:#202837;--ink:#f1f5ff;--text:#d2ddf1;--muted:#a6b4cd;--line:#344057;--soft:#2a3959;--hover:#263248;--blue:#a3bcff}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.6 "Segoe UI","Microsoft YaHei UI",sans-serif}
+header{background:var(--paper);border-bottom:1px solid var(--line)}
+main,.bar{width:min(1136px,92%);margin:auto}
+.bar,.brand,.tools,.heading,.search,.filters,.link,.file,nav,.fold{display:flex;align-items:center}
+.bar,.heading,.tools{justify-content:space-between;gap:16px}
+.bar{min-height:74px}
+.brand{gap:11px;font:630 22px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.4px}
+.brand svg{width:36px;height:36px}
+svg{width:17px;height:17px;flex:none}
+input,button,select{background:none;border:none;color:inherit;font:inherit}
+button,select{cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible,.search:focus-within{outline:3px solid var(--blue);outline-offset:2px}
+.search{width:min(390px,45%);background:var(--page);border-radius:9px;border:1px solid var(--line);gap:10px;padding:0 13px;color:var(--muted)}
+input{width:100%;height:39px;outline:none;color:var(--ink)}
+input::placeholder{color:var(--muted)}
+main{padding:34px 0 44px}
+h1{font-size:28px;letter-spacing:.02em;line-height:1.4;margin:0}
+.summary,output,small,time,.empty p{color:var(--muted)}
+.summary{margin:6px 0 0}
+.tools{margin:24px 0 13px}
+nav,.filters{gap:7px}
+.filters{gap:10px}
+nav button,.fold,select,#reset{border-radius:7px;padding:6px 13px;white-space:nowrap}
+nav button{color:var(--text)}
+nav button:hover,.fold:hover{color:var(--blue);background:var(--soft)}
+nav button[aria-pressed=true]{background:var(--soft);color:var(--blue);font-weight:600}
+select,#reset{border:1px solid var(--line);background:var(--paper);font-size:13px;max-width:195px;height:36px}
+#reset{color:var(--blue)}
+.result{background:var(--paper);border:1px solid var(--line);border-radius:13px;overflow:hidden}
+table{border-spacing:0;width:100%;text-align:left;table-layout:fixed}
+th,td{padding:16px 12px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:13px;font-weight:500;padding-top:12px;padding-bottom:12px}
+td:first-child,th:first-child{padding-left:21px}
+tbody tr:last-child td{border-bottom:0}
+th:nth-child(2){width:150px}
+th:nth-child(3){width:172px}
+th:nth-child(4){width:137px}
+td{font-variant-numeric:tabular-nums;color:var(--text);overflow-wrap:anywhere}
+tr.older td{background:var(--page)}
+tr.older .file{padding-left:16px}
+tbody tr:hover td{background:var(--hover)}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:3px}
+.link{gap:6px;font-size:13px}
+.link svg{width:13px;height:13px}
+.file{gap:15px}
+.file>svg{color:var(--blue);height:40px;width:36px;padding:8px;border-radius:8px;background:var(--soft)}
+.file>div{min-width:0;overflow-wrap:anywhere}
+.title{color:var(--ink);font-weight:600;font-size:15px}
+.title:hover{color:var(--blue)}
+small{display:block;font:12px/1.45 Consolas,monospace;margin-top:5px;overflow-wrap:anywhere}
+.fold{gap:4px;color:var(--blue);font-size:12px;padding:2px 0;margin-top:5px}
+.fold svg{width:12px;height:12px}
+.fold[aria-expanded=true] svg{transform:rotate(180deg)}
+.empty{text-align:center;padding:60px 20px}
+.empty svg{height:40px;width:40px;color:var(--muted)}
+.empty h2{font-size:18px;margin:12px 0 6px}
+.empty p{margin:0 0 14px}
+[hidden]{display:none!important}
+@media(max-width:920px){
+ .tools{flex-wrap:wrap;gap:10px}
+ th:nth-child(2){width:135px}th:nth-child(3){width:135px}th:nth-child(4){width:114px}
+ .file{gap:10px}.file>svg{display:none}
+}
+@media(max-width:760px){
+ .bar{padding:18px 0;flex-wrap:wrap}
+ .brand{font-size:20px}.brand svg{width:31px;height:31px}
+ .search,.filters{width:100%}
+ main{padding-top:22px}
+ .heading{align-items:end;gap:4px}
+ h1{font-size:24px}.summary,output{font-size:12px}
+ .tools{margin-top:17px}
+ nav{gap:1px}nav button{padding:6px 10px}
+ select{max-width:none;min-width:0;flex:1;padding:5px 8px}
+ table,tbody{display:block}thead{display:none}
+ tbody tr{display:grid;grid-template-columns:1fr auto;gap:7px 10px;padding:16px;border-bottom:1px solid var(--line)}
+ tr.older{background:var(--page)}tr.older .file{padding-left:0}
+ th,td,td:first-child{padding:0;border:0}
+ td:first-child{grid-column:span 2}
+ td:nth-child(n+2){font-size:12px}
+ td:nth-child(3){text-align:right;overflow-wrap:anywhere}
+ td:nth-child(4){grid-column:span 2}
+ .file>div{width:100%}
+ small{margin-bottom:4px}
+}
+</style>
+<svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="paper" viewBox="0 0 24 24"><path d="M5 2.5h9L20 9v12.5H5zM14 3v6h6M9 13h7M9 17h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+ <symbol id="open" viewBox="0 0 20 20"><path d="M4 16 16 4M6 4h10v10" stroke="currentColor" stroke-width="1.6" fill="none"/></symbol>
+</svg>
+<header><div class="bar">
+ <div class="brand"><!--logo-->Codex HJFY</div>
+ <label class="search"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8.5" cy="8.5" r="6.5"/><path d="m13.5 13.5 5 5"/></svg>
+ <input type="search" placeholder="搜索标题、编号、文件名或模型" aria-label="搜索译文"></label>
+</div></header>
+<main>
+ <div class="heading"><div><h1>译文库</h1><p class="summary"><!--count--> 份译文　·　<!--ids--> 篇 arXiv 论文</p></div><output aria-live="polite"></output></div>
+ <div class="tools">
+  <nav aria-label="论文来源">
+    <button aria-pressed="true" data-filter="">全部</button><button aria-pressed="false" data-filter="arxiv">arXiv</button><button aria-pressed="false" data-filter="local">本地 PDF</button>
+  </nav>
+  <div class="filters">
+   <select id="model" aria-label="按模型筛选"><option value="">全部模型</option></select>
+   <select id="order" aria-label="排序"><option value="recent">最近更新</option><option value="oldest">最早更新</option><option value="title">按标题排序</option></select>
+  </div>
+ </div>
+ <div class="result">
+ <table aria-label="论文译文"><thead><tr><th>论文与文件名</th><th>原文来源</th><th>模型与版本</th><th>更新日期</th></tr></thead>
+ <tbody><!--rows--></tbody></table>
+ <div class="empty" hidden><svg><use href="#paper"/></svg><h2></h2><p></p><button id="reset">清空筛选</button></div>
+ </div>
+</main>
+<script>
+const q=document.querySelector("input"),model=document.querySelector("#model"),order=document.querySelector("#order");
+const table=document.querySelector("table"),body=table.tBodies[0],empty=document.querySelector(".empty");
+const buttons=[...document.querySelectorAll("nav button")],expanded=new Set();
+let source="";
+const rows=[...body.rows].map((tr,i)=>{
+  const a=tr.querySelector(".title");
+  return {tr,i,title:a.textContent,terms:tr.textContent.toLowerCase(),group:a.dataset.base||"local-"+i,
+          kind:a.dataset.base?"arxiv":"local",model:a.dataset.model,meta:tr.querySelector(".file div")};
+});
+for(const v of [...new Set(rows.map(r=>r.model).filter(Boolean))].sort())model.add(new Option(v,v));
+function refresh(){
+  const terms=q.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const groups=new Map();
+  for(const r of rows){
+    if(source&&r.kind!==source || model.value&&model.value!==r.model || !terms.every(t=>r.terms.includes(t)))continue;
+    if(!groups.has(r.group))groups.set(r.group,[]);
+    groups.get(r.group).push(r);
+  }
+  const list=[...groups.values()];
+  if(order.value==="oldest")list.reverse();
+  if(order.value==="title")list.sort((a,b)=>a[0].title.localeCompare(b[0].title,"zh-CN"));
+  const batch=document.createDocumentFragment();
+  let found=0;
+  for(const [first,...rest] of list){
+    first.tr.hidden=false;first.tr.classList.remove("older");first.meta.querySelector(".fold")?.remove();
+    batch.append(first.tr);found+=1+rest.length;
+    if(!rest.length)continue;
+    const toggle=document.createElement("button");
+    toggle.className="fold";
+    function reveal(open){
+      toggle.setAttribute("aria-expanded",String(open));
+      toggle.textContent=open?"收起其他版本":"另有 "+rest.length+" 份译稿";
+      const ns="http://www.w3.org/2000/svg",icon=document.createElementNS(ns,"svg"),path=document.createElementNS(ns,"path");
+      icon.setAttribute("viewBox","0 0 12 12");path.setAttribute("d","M1 4l5 5 5-5");
+      path.setAttribute("fill","none");path.setAttribute("stroke","currentColor");
+      icon.append(path);toggle.append(icon);
+      for(const r of rest)r.tr.hidden=!open;
+    }
+    for(const r of rest){r.tr.classList.add("older");r.meta.querySelector(".fold")?.remove();batch.append(r.tr)}
+    reveal(expanded.has(first.group)||terms.length>0);
+    toggle.onclick=()=>{
+      const open=toggle.getAttribute("aria-expanded")!=="true";
+      if(open)expanded.add(first.group);else expanded.delete(first.group);
+      reveal(open);
+    };
+    first.meta.append(toggle);
+  }
+  body.replaceChildren(batch);
+  table.hidden=!found;empty.hidden=Boolean(found);
+  document.querySelector("output").textContent=(terms.length||source||model.value)?"匹配 "+found+" 份译文":"";
+  empty.querySelector("h2").textContent=rows.length?"没有匹配的译文":"译文库还是空的";
+  empty.querySelector("p").textContent=rows.length?"试试其他关键词或筛选条件。":"完成第一篇翻译后，PDF 会显示在这里。";
+  document.querySelector("#reset").hidden=!rows.length;
+  for(const btn of buttons)btn.setAttribute("aria-pressed",String(btn.dataset.filter===source));
+}
+buttons.forEach(b=>b.onclick=()=>{source=b.dataset.filter;refresh()});
+q.oninput=model.onchange=order.onchange=refresh;
+document.querySelector("#reset").onclick=()=>{source=q.value=model.value="";order.value="recent";refresh();q.focus()};
+refresh();
+</script></html>

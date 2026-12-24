@@ -5,6 +5,11 @@
     return;
   }
   const pref="codexHjfyImport.model";
+  for (const id of ["chj-folder","chj-library"]) {
+    document.getElementById(id).addEventListener("click",()=>{
+      Zotero.CodexHjfyImport.openLibrary(id==="chj-folder").catch(e=>window.alert(e.message));
+    });
+  }
   const source=document.getElementById("chj-origin");
   const sync=()=>{ select.value=Zotero.Prefs.get(pref)||"gpt-6-luna"; };
   Zotero.CodexHjfyImport.list().then(({choices,origin})=>{

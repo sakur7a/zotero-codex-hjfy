@@ -1,7 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Codex HJFY",
-  "version": "1.8.0",
+  "version": "1.8.1",
+  "icons": {"128": "mark.png"},
   "description": "通过 arXiv 编号或链接导入论文并用 Codex 翻译，自动归档原文和中文 PDF。",
   "homepage_url": "https://github.com/sakur7a/zotero-codex-hjfy",
   "applications": {

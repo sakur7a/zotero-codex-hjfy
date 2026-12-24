@@ -240,6 +240,139 @@ function libraryDir() {
 function usagePath() {
   return Services.env.get("LOCALAPPDATA")+"\\LunaPaper\\last-zotero-usage.json";
 }
+async function openLibrary(folderOnly=false) {
+  const win=Zotero.getMainWindow();
+  const dir=libraryDir(), file=dir+"\\译文索引.html";
+  await win.IOUtils.makeDirectory(dir,{createAncestors:true});
+  Zotero.File.pathToFile(!folderOnly && await win.IOUtils.exists(file)?file:dir).launch();
+}
+
+function paperDialog(win,title,subtitle) {
+  const doc=win.document, ns="http://www.w3.org/1999/xhtml";
+  const make=(tag,container,text="",cls="")=>{
+    const node=doc.createElementNS(ns,tag);
+    if (cls) node.className=cls;
+    if (text) node.textContent=text;
+    container?.appendChild(node);
+    return node;
+  };
+  const dlg=make("dialog",null);
+  dlg.id=menuID+"-dialog";
+  dlg.setAttribute("aria-labelledby",dlg.id+"-title");
+  make("style",dlg,`
+    #codex-hjfy-import-dialog {
+      --paper:#fff; --ink:#18243a; --soft:#5a6981; --edge:#d4ddec; --tint:#edf3ff; --accent:#2956d9;
+      box-sizing:border-box; width:min(510px,calc(100vw - 40px)); max-height:calc(100vh - 32px); overflow:auto;
+      padding:24px; margin:auto; border:1px solid var(--edge); border-radius:15px;
+      box-shadow:0 14px 55px #0b1d4030; color:var(--ink);background:var(--paper);
+      font:14px/1.55 "Microsoft YaHei UI",sans-serif; text-align:left; color-scheme:light;
+    }
+    #codex-hjfy-import-dialog::backdrop { background:rgba(13,27,50,.26) }
+    #codex-hjfy-import-dialog * {box-sizing:border-box;margin:0;font:inherit;color:inherit}
+    #codex-hjfy-import-dialog .chj-head {display:flex;align-items:center;gap:13px;margin-bottom:22px}
+    #codex-hjfy-import-dialog .chj-head img {width:42px;height:42px}
+    #codex-hjfy-import-dialog h2 {font-size:18px;font-weight:650}
+    #codex-hjfy-import-dialog small {display:block;font-size:12px;color:var(--soft);line-height:1.65}
+    #codex-hjfy-import-dialog label {display:block;margin:14px 0 6px;font-weight:600}
+    #codex-hjfy-import-dialog :is(input,select,button) {height:38px;border-radius:7px;border:1px solid var(--edge);background:var(--paper);padding:0 11px}
+    #codex-hjfy-import-dialog :is(input,select) {display:block;width:100%;outline-offset:1px}
+    #codex-hjfy-import-dialog .chj-choice {position:relative}
+    #codex-hjfy-import-dialog .chj-choice select {appearance:none;cursor:pointer;padding-right:34px}
+    #codex-hjfy-import-dialog .chj-choice::after {content:"";position:absolute;right:16px;top:13px;width:7px;height:7px;border:solid var(--soft);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
+    #codex-hjfy-import-dialog :is(input,select):focus-visible {outline:2px solid var(--accent)}
+    #codex-hjfy-import-dialog .chj-hint {margin-top:15px}
+    #codex-hjfy-import-dialog .chj-error {color:#d04049;margin-top:5px}
+    #codex-hjfy-import-dialog .chj-actions {display:flex;gap:9px;justify-content:end;margin-top:22px}
+    #codex-hjfy-import-dialog button {padding:0 18px;cursor:pointer;font-weight:600}
+    #codex-hjfy-import-dialog button:hover {background:var(--tint)}
+    #codex-hjfy-import-dialog button.chj-ok {background:#2956d9;color:white;border-color:#2956d9}
+    #codex-hjfy-import-dialog button.chj-ok:hover {background:#1b43b4}
+    #codex-hjfy-import-dialog .chj-total {font-size:16px;color:var(--accent);font-weight:600;background:var(--tint);padding:12px 15px;margin:6px 0 13px;border-radius:8px}
+    #codex-hjfy-import-dialog .chj-line {padding:5px 0;font-variant-numeric:tabular-nums;white-space:pre-wrap}
+    @media (prefers-color-scheme:dark) {
+      #codex-hjfy-import-dialog {--paper:#232935;--ink:#f0f4fd;--soft:#b7c2da;--edge:#454f64;--tint:#2f3c57;--accent:#a6c0ff;color-scheme:dark}
+    }`);
+  const head=make("div",dlg,"","chj-head");
+  make("img",head).src=root+"mark.png";
+  const titles=make("div",head);
+  make("h2",titles,title).id=dlg.id+"-title";
+  make("small",titles,subtitle);
+  const body=make("div",dlg);
+  const actions=make("div",dlg,"","chj-actions");
+  function button(text,run,primary=false) {
+    const node=make("button",actions,text,primary?"chj-ok":"");
+    node.type="button";
+    node.addEventListener("click",run);
+    return node;
+  }
+  function show() {
+    doc.getElementById(dlg.id)?.close();
+    doc.documentElement.appendChild(dlg);
+    dlg.addEventListener("close",()=>dlg.remove(),{once:true});
+    try { dlg.showModal(); } catch(e) { dlg.remove(); throw e; }
+  }
+  return {dlg,make,button,body,show};
+}
+
+async function requestPaper(win) {
+  const {dlg,make,button,body,show}=paperDialog(win,"导入并翻译论文","Codex HJFY　/　我的文库");
+  make("label",body,"arXiv 编号或链接").htmlFor="chj-arxiv";
+  const input=make("input",body);
+  input.id="chj-arxiv";
+  input.placeholder="例如 2603.16098v2 或 arxiv.org/abs/…";
+  input.spellcheck=false;
+  input.autocomplete="off";
+  const error=make("small",body,"","chj-error");
+  error.setAttribute("role","alert");
+  input.addEventListener("input",()=>{error.textContent=""; input.removeAttribute("aria-invalid")});
+  make("label",body,"翻译模型 · Low").htmlFor="chj-translate-model";
+  const model=make("select",make("div",body,"","chj-choice"));
+  model.id="chj-translate-model";
+  const selected=selectedModel();
+  make("option",model,selected).value=selected;
+  listModels().then(({choices})=>{
+    if (!dlg.isConnected) return;
+    model.replaceChildren();
+    for (const slug of choices) make("option",model,slug).value=slug;
+    model.value=choices.includes(selected)?selected:choices[0];
+  }).catch(e=>Zotero.debug(String(e)));
+  make("small",body,"已有条目和 PDF 会优先复用。新翻译会将论文内容发送给 Codex，并把原文与译文归档到同一条目。","chj-hint");
+  let result=null;
+  const submit=()=>{
+    const id=parse(input.value);
+    if (!id) {
+      error.textContent="请输入有效的 arXiv 编号或论文链接";
+      input.setAttribute("aria-invalid","true");
+      input.focus();
+      return;
+    }
+    if (model.value) Zotero.Prefs.set(modelPref,model.value);
+    result=id;
+    dlg.close();
+  };
+  input.addEventListener("keydown",e=>{
+    if (e.key==="Enter" && !e.isComposing) {e.preventDefault();submit()}
+  });
+  button("取消",()=>dlg.close());
+  button("导入并翻译",submit,true);
+  show();
+  input.focus();
+  return new Promise(resolve=>dlg.addEventListener("close",()=>resolve(result),{once:true}));
+}
+
+function showUsage(win,data) {
+  const {dlg,make,button,body,show}=paperDialog(win,"翻译用量",data.id+"　/　"+new Date(data.at).toLocaleString("zh-CN",{hour12:false}));
+  make("div",body,data.summary,"chj-total");
+  for (const line of data.details.split("\n")) {
+    if (!line || line===data.summary) continue;
+    const hint=line.startsWith("全新翻译") || line.startsWith("总量为");
+    make(hint?"small":"div",body,line,hint?"chj-hint":"chj-line");
+  }
+  button("关闭",()=>dlg.close(),true);
+  show();
+}
+
+
 function add(win) {
   watchDesktop(win);
   let doc=win.document, tools=doc.getElementById("menu_ToolsPopup");
@@ -248,10 +381,17 @@ function add(win) {
   menu.id=menuID;
   menu.setAttribute("label","Codex HJFY · 导入并翻译 arXiv 论文…");
   menu.addEventListener("command",async()=>{
-    let value={value:""};
-    if (!Services.prompt.prompt(win,"Codex HJFY","当前模型："+selectedModel()+" · Low\n输入 arXiv 编号或链接，将保存到我的文库",value,null,{})) return;
-    let id=parse(value.value);
-    if (!id) return win.alert("请输入有效的 arXiv 编号或论文链接。");
+    let id;
+    try {
+      id=await requestPaper(win);
+    } catch(e) {
+      Zotero.logError(e);
+      const value={value:""};
+      if (!Services.prompt.prompt(win,"Codex HJFY","输入 arXiv 编号或链接 · "+selectedModel(),value,null,{})) return;
+      id=parse(value.value);
+      if (!id) return win.alert("请输入有效的 arXiv 编号或论文链接。");
+    }
+    if (!id) return;
     let notify=text=>{
       let box=new Zotero.ProgressWindow({window:win});
       box.changeHeadline("Codex HJFY · "+id);
@@ -268,31 +408,25 @@ function add(win) {
   usageItem.addEventListener("command",async()=>{
     try {
       let data=await win.IOUtils.readJSON(usagePath());
-      Services.prompt.alert(win,"Codex HJFY · 翻译用量",
-        data.id+"　"+new Date(data.at).toLocaleString()+"\n\n"+data.details);
+      try { showUsage(win,data); }
+      catch { Services.prompt.alert(win,"Codex HJFY · 翻译用量",data.id+"\n"+data.details); }
     } catch { win.alert("还没有本插件的翻译用量记录。"); }
   });
   tools.appendChild(usageItem);
   let library=doc.createXULElement("menuitem");
   library.id=menuID+"-library";
   library.setAttribute("label","Codex HJFY · 打开译文库");
-  library.addEventListener("command",async()=>{
-    try {
-      let folder=libraryDir(), file=folder+"\\译文索引.html";
-      await win.IOUtils.makeDirectory(folder,{createAncestors:true});
-      Zotero.File.pathToFile(await win.IOUtils.exists(file)?file:folder).launch();
-    } catch(e) { win.alert(e.message); }
-  });
+  library.addEventListener("command",()=>openLibrary().catch(e=>win.alert(e.message)));
   tools.appendChild(library);
   addModels(win,tools).catch(e=>Zotero.logError(e));
 }
 async function startup(data) {
   root=data.rootURI;
   await Zotero.initializationPromise;
-  Zotero.CodexHjfyImport={list:listModels};
+  Zotero.CodexHjfyImport={list:listModels,openLibrary};
   await Zotero.PreferencePanes.register({
     id:"codex-hjfy-import-prefs",pluginID:data.id,label:"Codex HJFY",
-    src:root+"preferences.xhtml",scripts:[root+"preferences.js"]
+    image:root+"mark.png",src:root+"preferences.xhtml",scripts:[root+"preferences.js"]
   });
   for (let win of Zotero.getMainWindows()) add(win);
 }
@@ -301,6 +435,7 @@ function onMainWindowUnload({window}) {
   if (modelObservers.has(window)) Zotero.Prefs.unregisterObserver(modelObservers.get(window));
   modelObservers.delete(window);
   window.clearInterval(inboxTimers.get(window)); inboxTimers.delete(window);
+  window.document.getElementById(menuID+"-dialog")?.close();
   window.document.getElementById(menuID+"-library")?.remove();
   window.document.getElementById(menuID+"-usage")?.remove();
   window.document.getElementById(menuID)?.remove(); window.document.getElementById(menuID+"-models")?.remove(); }

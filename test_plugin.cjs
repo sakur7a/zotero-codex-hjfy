@@ -104,3 +104,33 @@ test("existing connector entry and both files do not invoke the translator",asyn
   assert.match(saved.summary,/0 token/);
   assert.match(messages.at(-1),/0 token/);
 });
+test("paper dialog validates locally and applies the model only on submission",async()=>{
+  const ctx=load();
+  let model="old",done,input,submit;
+  ctx.Zotero.Prefs={get:()=>model,set:(_,v)=>{model=v}};
+  ctx.listModels=async()=>({choices:["old","new"]});
+  let selector,validation;
+  ctx.paperDialog=()=>({
+    dlg:{addEventListener:(_,cb)=>{done=cb},close:()=>done(),isConnected:true},
+    make(tag,parent,text,cls){
+      const el={addEventListener(){},setAttribute(){},focus(){},replaceChildren(){}};
+      if(tag==="input")input=el;
+      if(tag==="select")selector=el;
+      if(cls==="chj-error")validation=el;
+      return el;
+    },
+    button(_,cb,primary){if(primary)submit=cb},
+    show(){}
+  });
+  const result=ctx.requestPaper({});
+  await Promise.resolve();
+  selector.value="new";
+  input.value="bad";
+  submit();
+  assert.match(validation.textContent,/arXiv/);
+  assert.equal(model,"old");
+  input.value="https://arxiv.org/pdf/2501.00001v2.pdf";
+  submit();
+  assert.equal(await result,"2501.00001v2");
+  assert.equal(model,"new");
+});

@@ -51,6 +51,20 @@ class LibraryTests(unittest.TestCase):
         self.assertEqual(new.read_bytes(),b'new')
         self.assertEqual({p.read_bytes() for p in new.parent.glob('*.pdf')},{b'old',b'new'})
 
+    def test_editions_share_a_group_and_keep_searchable_versions(self):
+        for file in ("2601.01234v1-luna-zh.pdf", "2601.01234v2-luna-v1.8.0-zh.pdf"):
+            lib.destination(file).write_bytes(b"fixture")
+        lib.destination("local & notes.pdf", False).write_bytes(b"fixture")
+        with patch.object(lib, "title", return_value='Text <test> & quotes "'):
+            page = lib.rebuild().read_text("utf8")
+        self.assertEqual(page.count('data-base="2601.01234"'), 2)
+        self.assertEqual(page.count('data-model="gpt-6-luna"'), 2)
+        self.assertIn("gpt-6-luna · v1.8.0", page)
+        self.assertIn('data-base=""', page)
+        self.assertIn('local%20%26%20notes.pdf', page)
+        self.assertIn("Text &lt;test&gt; &amp; quotes &quot;", page)
+        self.assertNotIn("<!--logo-->", page)
+
 
 if __name__ == '__main__':
     unittest.main()
