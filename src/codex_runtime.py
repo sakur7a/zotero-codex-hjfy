@@ -38,7 +38,7 @@ def native_models():
                 proc.stdin.write(json.dumps(message) + "\n")
                 proc.stdin.flush()
             send(id=1, method="initialize", params={"clientInfo": {
-                "name": "codex_hjfy", "version": "1.6.1"}})
+                "name": "codex_hjfy", "version": "1.7.0"}})
             choices = []
             for line in proc.stdout:
                 response = json.loads(line)

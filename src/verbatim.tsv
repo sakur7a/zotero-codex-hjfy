@@ -1,0 +1,25 @@
+# Scope<TAB>surface forms separated by ;<TAB>display form (omit to preserve exact spelling)
+term	token;tokens	token
+term	tokenizer;tokenizers	tokenizer
+term	tokeniser;tokenisers	tokeniser
+term	logit;logits
+prompt	prompt;prompts	prompt
+embedding	embedding;embeddings	embedding
+patch	patch;patches	patch
+method	Transformer;Transformers	Transformer
+method	ViT;BERT;GPT;CLIP;SAM;VAE;GAN;DiT;MAE;CNN;RNN;LSTM
+method	LoRA;QLoRA;PEFT;AdaLoRA;DoRA
+method	Adam;AdamW;SGD;RMSProp;AdaGrad;Adafactor
+method	Softmax;ReLU;GELU;SiLU;SwiGLU;LayerNorm;BatchNorm;RMSNorm;Dropout
+method	FlashAttention;Flash Attention;RoPE;KV cache;KV-cache
+method	Stable Diffusion;Segment Anything;Mask R-CNN;Faster R-CNN;U-Net;ResNet;DenseNet
+method	DDPM;DDIM;ControlNet;NeRF
+method	DPO;PPO;GRPO;RLHF;RLAIF;SFT;RLVR;CoT;RAG;MoE;ReAct
+method	IoU;mIoU;AP;mAP;BLEU;ROUGE;METEOR;BERTScore;FID;KID;PSNR;SSIM;LPIPS
+method	k-means;t-SNE;UMAP;PCA;SVM;XGBoost;LightGBM
+method	Vision Transformer;Swin Transformer;Vision Transformers
+method	Segment Anything Model;DeepLab;RetinaNet;YOLO;MobileNet;ConvNeXt;EfficientNet
+method	WordPiece;SentencePiece;Byte-Pair Encoding;CLIPScore;ImageNet;COCO;ImageNet-1K
+method	FlashAttention-2;PagedAttention;vLLM;DeepSpeed;PyTorch;TensorFlow
+method	Rectified Flow;Flow Matching;Dynamic Time Warping;Deep Q-Network
+method	LLM-as-judge;LLM-as-a-judge;LLM-as-Judge;LLM-as-a-Judge

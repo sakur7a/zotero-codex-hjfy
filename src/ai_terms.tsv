@@ -1,0 +1,378 @@
+领域	英文表达（分号分隔变体）	推荐译法	适用条件或辨析
+架构	large language model	大语言模型	原文已有 LLM 时保留缩写
+架构	small language model	小型语言模型
+架构	vision-language model;vision language model	视觉语言模型	保留 VLM
+架构	multimodal large language model;large multimodal model	多模态大语言模型
+架构	foundation model	基础模型	与 baseline 基线区分
+架构	base model	基座模型	指后训练或适配前的模型
+架构	pretrained model;pre-trained model	预训练模型
+架构	neural network	神经网络
+架构	convolutional neural network	卷积神经网络
+架构	recurrent neural network	循环神经网络
+架构	vision transformer	视觉 Transformer	保留 ViT
+架构	transformer	Transformer	网络架构名，电力工程中另译
+架构	mixture of experts;mixture-of-experts	混合专家模型	保留 MoE；不要将 expert 误作人类专家
+架构	sparse mixture of experts	稀疏混合专家模型
+架构	state space model	状态空间模型
+架构	feed-forward network;feedforward network;feed forward neural network	前馈网络
+架构	residual connection	残差连接
+架构	skip connection	跳跃连接
+架构	backbone network;backbone	骨干网络	以大模型为底座时可称基础模型
+架构	classification head;classifier head	分类头	预测模块
+架构	projection head	投影头
+架构	prediction head	预测头
+架构	hidden state	隐藏状态
+架构	hidden layer	隐藏层	区分网络层、图像层和语义层次
+架构	activation function	激活函数
+架构	layer normalization;layer norm	层归一化
+架构	batch normalization;batch norm	批量归一化
+架构	representation learning	表征学习
+架构	feature representation	特征表示	学习到的特征亦可译作特征表征
+架构	latent representation	潜在表示
+架构	latent space	潜在空间	区别于用来描述物理位置的空间
+架构	representation	表征	学习得到的内部特征；数据编码、结构、格式通常用表示
+注意力	multi-head attention;multihead attention	多头注意力
+注意力	multi-head self-attention	多头自注意力
+注意力	self-attention	自注意力
+注意力	cross-attention	交叉注意力
+注意力	grouped-query attention	分组查询注意力
+注意力	scaled dot-product attention	缩放点积注意力
+注意力	attention head	注意力头	不是分类器等输出模块
+注意力	attention mask	注意力掩码
+注意力	attention weight	注意力权重
+注意力	causal mask	因果掩码
+注意力	positional encoding;position encoding	位置编码
+注意力	rotary position embedding;rotary positional embedding	旋转位置 embedding	保留 RoPE
+注意力	key-value cache;kv cache;kv-cache	KV 缓存	键值缓存，保留 KV
+注意力	attention mechanism	注意力机制
+训练	pre-training;pretraining	预训练
+训练	post-training;posttraining	后训练	不是后处理
+训练	fine-tuning;finetuning;fine-tune;finetune;fine-tuned;finetuned	微调	动词或名词均可，注意时态
+训练	supervised fine-tuning;supervised finetuning	监督微调	保留 SFT
+训练	instruction tuning;instruction fine-tuning	指令微调
+训练	parameter-efficient fine-tuning;parameter-efficient finetuning	参数高效微调	保留 PEFT
+训练	low-rank adaptation	低秩适配	保留 LoRA
+训练	continual learning	持续学习
+训练	transfer learning	迁移学习
+训练	self-supervised learning	自监督学习
+训练	contrastive learning	对比学习
+训练	in-context learning	上下文学习	区别于更新模型权重的微调
+训练	zero-shot;zero shot	零样本	根据上下文搭配学习、推理或评测
+训练	few-shot;few shot	少样本
+训练	knowledge distillation	知识蒸馏
+训练	teacher model;teacher network	教师模型	若原文为网络则称教师网络
+训练	student model;student network	学生模型	若原文为网络则称学生网络
+训练	model checkpoint	模型检查点	保存的模型状态
+训练	activation checkpointing;gradient checkpointing	激活重计算	以重算换显存，可保留原文术语；不同于保存训练检查点
+训练	mixed precision;mixed-precision	混合精度	数值计算精度，不是分类查准率
+训练	gradient accumulation	梯度累积
+训练	gradient clipping	梯度裁剪
+训练	gradient descent	梯度下降
+训练	stochastic gradient descent	随机梯度下降
+训练	backpropagation;back-propagation	反向传播
+训练	batch size	批大小	也可按语境说每批样本数
+训练	learning rate	学习率
+训练	weight decay	权重衰减
+训练	warmup;warm-up	预热	学习率调度
+训练	loss function	损失函数
+训练	cross-entropy loss;cross entropy loss	交叉熵损失
+训练	contrastive loss	对比损失
+训练	reconstruction loss	重建损失
+训练	objective function	目标函数
+训练	inductive bias	归纳偏置	不是社会偏见
+训练	scaling law	缩放定律	联系数据量、参数量和计算量
+训练	data augmentation	数据增强
+训练	label smoothing	标签平滑
+训练	distributed training	分布式训练
+训练	tensor parallelism	张量并行
+训练	data parallelism	数据并行
+训练	pipeline parallelism	流水线并行
+训练	training step	训练步	区别于遍历一遍数据的 epoch
+训练	epoch	训练轮次	一次遍历训练集；天文学等语境不适用
+训练	overfitting	过拟合
+训练	underfitting	欠拟合
+语言	tokenization;tokenisation	分词	指将文本切分为 token 的过程
+语言	tokenizer;tokeniser	tokenizer	保留原文拼写
+语言	token embedding	token embedding	两词均保留
+语言	word embedding	词 embedding	保留 embedding，不要出现 embedding 嵌入
+语言	token	token	AI 里的离散单元，保留英文。访问凭据另译为令牌
+语言	context window	上下文窗口
+语言	next-token prediction	下一 token 预测	也可译为预测下一个 token
+语言	autoregressive;auto-regressive	自回归
+语言	beam search	束搜索
+语言	greedy decoding	贪心解码
+语言	speculative decoding	推测解码
+语言	prompt engineering	prompt 工程	保留 prompt
+语言	system prompt	系统 prompt	保留 prompt
+语言	prompt tuning	prompt 微调	如为方法名则保留原名
+语言	prompt	prompt	AI 输入保留英文，表示促使或及时的另译
+语言	retrieval-augmented generation;retrieval augmented generation	检索增强生成	保留 RAG
+语言	dense retrieval	稠密检索
+语言	reranking;re-ranking	重排序
+语言	hallucination	幻觉	指模型生成缺乏依据的内容
+语言	open-weight;open weight;open weights	开放权重	开放权重不等于开源
+语言	open-source;open source	开源	仅在原文明示开源时使用
+语言	closed-source;closed source	闭源
+推理	inference time;inference-time	推理阶段	若度量耗时则为推理时间
+推理	test-time compute;inference-time compute	推理时计算量	计算预算，非思维能力
+推理	test-time scaling;inference-time scaling	推理时扩展	涉及计算预算可译为推理时计算扩展
+推理	inference latency	推理延迟	执行模型的时间开销
+推理	model inference	模型推理	模型前向计算或部署运行
+推理	statistical inference	统计推断
+推理	causal inference	因果推断	不能把关联升级为因果
+推理	bayesian inference	贝叶斯推断
+推理	variational inference	变分推断
+推理	natural language inference	自然语言推断	保留 NLI
+推理	inference	推理	运行模型时用推理；统计学和从证据估计未知量时用推断
+推理	reasoning capability;reasoning ability	推理能力	逻辑求解能力，与推理计算效率区分
+推理	reasoning trace	推理轨迹
+推理	reasoning model	推理模型	指侧重多步问题求解的模型
+推理	chain of thought;chain-of-thought	思维链	保留 CoT，勿与工具调用轨迹混用
+推理	tree of thoughts;tree-of-thoughts	思维树
+推理	self-consistency	自一致性
+推理	model quantization;weight quantization	量化	区分模型量化和权重量化
+推理	throughput	吞吐量	不要与延迟混淆
+强化学习	reinforcement learning	强化学习
+强化学习	reinforcement learning from human feedback	基于人类反馈的强化学习	保留 RLHF
+强化学习	reinforcement learning with verifiable rewards	基于可验证奖励的强化学习	保留 RLVR
+强化学习	direct preference optimization	直接偏好优化	保留 DPO
+强化学习	proximal policy optimization	近端策略优化	保留 PPO
+强化学习	group relative policy optimization	组相对策略优化	保留 GRPO
+强化学习	reward model	奖励模型
+强化学习	reward function	奖励函数
+强化学习	reward hacking	奖励投机	针对奖励信号取巧
+强化学习	policy gradient	策略梯度
+强化学习	policy network	策略网络
+强化学习	value function	价值函数
+强化学习	action space	动作空间
+强化学习	state space	状态空间
+强化学习	off-policy	离策略
+强化学习	on-policy	同策略
+强化学习	rollout	轨迹采样	指采样一次完整交互或生成轨迹，产品发布语境另译
+强化学习	policy	策略	强化学习中的决策规则，治理语境仍可指政策
+智能体	AI agent;intelligent agent	智能体	保留原有缩写；非人工智能语境另译
+智能体	autonomous agent	自主智能体
+智能体	multi-agent;multiagent	多智能体
+智能体	software engineering agent	软件工程智能体
+智能体	coding agent;code agent	编程智能体
+智能体	agentic workflow	智能体工作流
+智能体	agentic system	智能体系统
+智能体	agentic	智能体式	视语境可改为基于智能体的或自主执行的
+智能体	agent	智能体	仅指感知、决策或调用工具的系统；软件代理或人类角色另译
+智能体	tool use	工具使用
+智能体	tool calling;tool call	工具调用
+智能体	function calling;function call	函数调用
+智能体	environment interaction	环境交互
+智能体	trajectory	轨迹	可指动作序列或连续路径
+智能体	LLM-as-a-judge;LLM-as-judge	大语言模型评审	作动词时说由大语言模型评判
+评测	ground truth;ground-truth	真实标注	实验真值、参考答案或参考数据按任务选择
+评测	benchmark	基准	指数据或任务集时可说基准测试集，作动词时为评测
+评测	baseline	基线	比较对象可称基线方法
+评测	ablation study;ablation experiment	消融实验
+评测	generalization;generalisation	泛化	区分泛化能力、泛化误差和跨域迁移
+评测	out-of-distribution;out of distribution	分布外	保留 OOD
+评测	held-out;held out	留出	未参加训练；不等于验证集
+评测	data leakage	数据泄漏	评测中指训练时接触了不应可见的数据
+评测	data contamination	数据污染
+评测	accuracy	准确率	分类正确样本占全部样本的比例；回归和测量可用准确性
+评测	precision	精确率	查准率；浮点计算或测量时为精度
+评测	recall	召回率	查全率；记忆行为另译
+评测	average precision	平均精度	检测和检索指标 AP，保留原文缩写
+评测	mean average precision	平均精度均值	保留 mAP，不与 AP 混淆
+评测	F1 score;F1-score	F1 分数	保留 F1
+评测	false positive	假阳性	检测中可译误检，警报中可译误报
+评测	false negative	假阴性	检测中可译漏检
+评测	true positive	真阳性	可按任务称正确检出
+评测	true negative	真阴性
+评测	precision-recall curve	精确率–召回率曲线
+评测	perplexity	困惑度
+评测	top-1 accuracy	Top-1 准确率
+评测	state-of-the-art	当前最优	按证据强度措辞，不主动声称刷新纪录
+评测	parameter count	参数量	不要将模型名里的 B 或 M 强制换算
+评测	run-to-run variance	多次运行间的方差
+评测	percentage point	百分点	率的差值，不等于相对百分比
+视觉	computer vision	计算机视觉
+视觉	image classification	图像分类
+视觉	object detection	目标检测
+视觉	bounding box;bounding-box	边界框	保留坐标和标注格式
+视觉	semantic segmentation	语义分割
+视觉	instance segmentation	实例分割
+视觉	panoptic segmentation	全景分割
+视觉	intersection over union;intersection-over-union	交并比	保留 IoU
+视觉	image matting	图像抠图
+视觉	visual grounding	视觉定位	指将语言或概念对应到图像区域
+视觉	phrase grounding	短语定位
+视觉	grounding	定位	视觉区域对应为定位；证据约束或赋予概念现实含义时另译
+视觉	feature map	特征图
+视觉	receptive field	感受野
+视觉	image patch	图像 patch	与软件补丁区分
+视觉	patch embedding	patch embedding	两词均保留
+视觉	vision encoder;visual encoder	视觉编码器
+视觉	visual token	视觉 token	算法里的 token 不译作令牌
+视觉	image captioning	图像描述生成
+视觉	vision-language alignment	视觉与语言对齐
+视觉	visual question answering	视觉问答	保留 VQA
+视觉	image registration	图像配准
+视觉	depth estimation	深度估计
+视觉	optical flow	光流
+视觉	image composition	按语境	指把素材、图像或不同层合为整体时用图像合成；专指画面元素位置安排时才用构图。方法和数据名按论文定义
+视觉	image compositing	图像合成	多个素材或渲染层合成为图像，区别于视觉布局
+生成	diffusion model	扩散模型	物理扩散语境也要结合上下文
+生成	latent diffusion	潜在空间扩散
+生成	denoising diffusion probabilistic model	去噪扩散概率模型	保留 DDPM
+生成	diffusion transformer	扩散 Transformer	保留 DiT
+生成	classifier-free guidance	无分类器引导	保留 CFG
+生成	classifier guidance	分类器引导
+生成	flow matching	流匹配
+生成	rectified flow	校正流	算法名 Rectified Flow 可保留原文
+生成	variational autoencoder;variational auto-encoder	变分自编码器	保留 VAE
+生成	generative adversarial network	生成对抗网络	保留 GAN
+生成	text-to-image generation	文本生成图像	亦可用文生图
+生成	image-to-image translation	图像到图像转换
+生成	text-to-video generation	文本生成视频	亦可用文生视频
+生成	image generation	图像生成
+生成	image synthesis	图像合成
+生成	image editing	图像编辑
+生成	image inpainting;inpainting	图像修复	可按上下文明确为掩码区域修复
+生成	super-resolution	超分辨率
+生成	denoising	去噪
+生成	sampling step	采样步
+生成	conditioning signal	条件信号
+生成	conditional generation	条件生成
+生成	conditioned on	以…为条件	明确条件输入与生成目标，勿把条件关系弱化为泛泛的相关性
+生成	conditioning	条件控制	生成模型中可指条件信息的引入；数值分析、概率或心理学另译
+语言	embedding	embedding	向量表示保留英文，作动词或数学映射时按语境处理
+语言	logit;logits	logit	神经网络输出保留原文的单复数，不是概率
+语言	subword	子词
+语言	softmax	softmax	保留原文大小写
+语言	temperature	温度	生成时指控制概率分布的采样温度
+语言	padding	填充	与屏蔽操作区分
+语言	attention score	注意力分数
+语言	language modeling;language modelling	语言建模
+语言	masked language modeling	掩码语言建模
+语言	instruction following	指令遵循
+语言	context length	上下文长度
+语言	chat template	对话模板
+推理	latency	延迟
+推理	pre-fill;prefill	预填充	在大语言模型推理中指处理输入序列的阶段
+推理	decoding	解码
+推理	decoding strategy	解码策略
+智能体	agent-based modeling	基于主体的建模	社会科学仿真中的 agent 也可称主体
+智能体	planning	规划	智能体任务中指计划生成和动作规划
+智能体	tool invocation	工具调用
+智能体	multi-step reasoning	多步推理
+智能体	long-horizon task	长程任务
+智能体	agent trajectory	智能体轨迹
+评测	unseen data	未见数据
+评测	training set	训练集
+评测	validation set	验证集
+评测	test set	测试集
+评测	held-out test set	留出测试集
+评测	task success rate	任务成功率
+评测	computational cost	计算成本
+评测	human evaluation	人工评测
+评测	exact match	精确匹配	区分文本完全匹配与语义相似
+评测	evaluation metric	评测指标
+视觉	text embedding	文本 embedding
+视觉	image embedding	图像 embedding
+视觉	spatial resolution	空间分辨率
+视觉	instance mask	实例掩码
+视觉	segmentation mask	分割掩码
+视觉	masked image modeling	掩码图像建模
+视觉	pixel-wise;pixelwise	逐像素
+视觉	composition	按语境	可逐一计数的成品用作品；组装过程用组合或合成；审美与空间安排用构图；函数操作用复合
+视觉	compositional	按语境	由独立部件组合产生的行为或能力用组合性或可组合的；画面组织原则用构图；注意不要混淆操作与结果
+架构	compositional generalization	组合泛化
+架构	structured representation	结构化表示
+训练	objective	目标	优化语境按目标或目标函数处理；形容词表示客观
+训练	auxiliary loss	辅助损失
+训练	training dynamics	训练动态
+训练	learning rate schedule	学习率调度
+训练	gradient checkpoint	梯度检查点	若为节省显存的技术则解释为激活重计算
+训练	gradient norm	梯度范数
+训练	batch size scaling	批大小扩展
+训练	data parallel	数据并行
+生成	guidance scale	引导强度	指引导项权重
+生成	image-to-video generation	图像生成视频
+生成	unconditional generation	无条件生成
+生成	noise schedule	噪声调度
+生成	sampling trajectory	采样轨迹
+生成	cross-modal	跨模态
+生成	temporal consistency	时序一致性
+生成	temporal coherence	时序连贯性
+生成	visual fidelity	视觉保真度
+生成	controllability	可控性
+生成	identity preservation	身份保持	人脸、主体外观或实体标识按语境选择
+生成	attribute binding	属性绑定
+生成	text-guided	文本引导的
+生成	class-conditional	类别条件的
+生成	feature disentanglement	特征解耦
+生成	disentangled representation	解耦表征
+生成	motion estimation	运动估计
+评测	ground truth label	真实标签	分类目标标签
+评测	ground truth mask	真实掩码
+评测	ground truth answer	参考答案
+评测	ground truth bounding box	标注框
+评测	mean squared error	均方误差
+评测	root mean squared error	均方根误差
+评测	mean absolute error	平均绝对误差
+评测	true positive rate	真正率	召回率
+评测	false positive rate	假阳性率
+评测	precision at k	前 K 项精确率	保留原文符号
+评测	inference cost	推理成本
+评测	robustness	鲁棒性	统计估计也可用稳健性
+语言	reasoning step	推理步骤
+语言	beam width	束宽
+视觉	visual prompt	视觉 prompt
+视觉	patch size	patch 尺寸	视觉模型的图像块大小
+视觉	instance-level	实例级
+训练	weight initialization	权重初始化
+训练	parameter-efficient	参数高效
+训练	optimizer state	优化器状态
+训练	open-weight model	开放权重模型	开源需有明确依据
+生成	zero-shot generation	零样本生成
+生成	negative prompt	负向 prompt
+生成	text-to-image	文生图	图像生成语境
+生成	image-to-video	图生视频	视频生成语境
+架构	query vector	查询向量	注意力机制
+架构	key vector	键向量	注意力机制
+架构	value vector	值向量	注意力机制
+架构	hidden dimension	隐藏维度
+架构	sparse attention	稀疏注意力
+架构	causal attention	因果注意力
+架构	vocabulary size	词表大小
+架构	downsampling;down-sampling	下采样
+架构	upsampling;up-sampling	上采样
+架构	kernel	按语境	卷积用卷积核；核方法指核函数；操作系统指内核；GPU 执行单元可用 kernel 或核函数
+架构	alignment	按语境	学习系统的价值或偏好对齐、特征对齐、文本对齐、几何配准含义不同
+架构	projection	按语境	区分向量投影、线性投影和预测推算
+架构	compositionality	组合性	描述简单成分如何组合出整体，视语境也可译为可组合性
+训练	bias	按语境	线性层的偏置项、统计估计偏差、社会偏见含义不同
+训练	bias term	偏置项
+训练	batch normalization layer	批量归一化层
+训练	binary cross-entropy	二元交叉熵
+训练	perceptual loss	感知损失
+训练	regularization loss	正则化损失
+训练	end-to-end	端到端
+训练	training-free	无需训练的	不要自动等同于零样本
+训练	sampling rate	采样率
+训练	data efficiency	数据效率
+评测	class imbalance	类别不平衡
+评测	benchmark suite	基准测试套件
+评测	qualitative comparison	定性比较
+评测	quantitative comparison	定量比较
+评测	failure mode	失效模式	在任务评测中也可称失败类型
+视觉	temporal alignment	时间对齐	多帧或序列信号
+视觉	spatial alignment	空间对齐	不同影像间可称空间配准
+视觉	feature extraction	特征提取
+视觉	feature pyramid	特征金字塔
+视觉	positional embedding;position embedding	位置 embedding
+视觉	visual representation	视觉表征
+视觉	instance-level segmentation	实例级分割
+视觉	typographic attributes;typographic properties	排版属性	字体只是排版的一个方面
+生成	time step;timestep	时间步	索引指时间步，两个时间点的间隔才称步长
+生成	sampling schedule	采样调度
+生成	noise prediction	噪声预测
+生成	noise level	噪声水平
+生成	discriminator	判别器
+生成	generator	生成器	对抗学习中的生成模型；程序设计语境另译

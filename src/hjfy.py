@@ -11,14 +11,14 @@ if len(sys.argv)>1:
     if ar:sys.argv[1]=ar[1]
 if len(sys.argv)>1 and (sys.argv[1].lower().endswith('.pdf') or sys.argv[1].startswith('https://aclanthology.org/')):
     claim('url:'+sys.argv[1]);sys.exit(sp.call(command('pdf_translate')+sys.argv[1:]))
-ident=sys.argv[1].strip().rstrip('/').split('/')[-1] if len(sys.argv)>1 else '2512.15603v1'
+ident=sys.argv[1].strip().rstrip('/').split('/')[-1] if len(sys.argv)>1 else ''
 if not re.fullmatch(r'\d{4}\.\d{4,5}(v\d+)?',ident):sys.exit('请输入 arXiv ID 或 abs 链接')
 claim('arxiv:'+ident)
 base=root/'work'
 model=os.getenv('HJFY_MODEL','gpt-6-luna')
 suffix='-luna' if model=='gpt-6-luna' else os.getenv('HJFY_MODEL_SUFFIX','')
 if not re.fullmatch(r'(-[a-zA-Z0-9_.-]+)?',suffix):sys.exit('Invalid model suffix')
-job=base if ident=='2512.15603v1' else base/ident
+job=base/ident
 if suffix:
     original=job/'paper'
     job=base/(ident+suffix)

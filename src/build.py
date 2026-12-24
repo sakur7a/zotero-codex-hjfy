@@ -32,9 +32,8 @@ args=[str(exe),'-fmt=pdflatex','-progname=pdflatex','-no-shell-escape','-interac
 for flag,weight in [('serif','Regular'),('serif-bold','Bold')]:
     f=fonts/f'SourceHanSerifCN-{weight}.otf'
     if f.exists():os.environ['HJFY_CJK_'+flag.upper().replace('-','_')]=str(f)
-exp=dest/'sec/4_exp.tex'
-if exp.exists() and 'Qwen-Image-Layered' in exp.read_text('utf8'):
-    write(exp,exp.read_text('utf8').replace(r'width=0.48\textwidth',r'width=\columnwidth').replace('p{0.2cm}','p{0.40cm}').replace('m{1cm}','m{1.2cm}').replace('p{5.5cm}','p{6.1cm}'))
+from layout import typeset
+typeset(sources(dest,main))
 style=dest/'cvpr.sty'
 if style.exists():
     style_temp=style.with_suffix('.sty.part')
@@ -90,7 +89,8 @@ if issues:print('WARN 有未解析引用、重复标签或缺字，请查看排�
 print('\n'.join(issues[:8]+[l for l in log.splitlines() if 'Output written' in l or 'Overfull' in l][:12]))
 try:
     from translation_library import destination, refresh_index
-    publish(dest/'cn.pdf',destination(job_id.read_text().strip()+'-zh.pdf' if job_id.exists() else '2512.15603v1-zh.pdf'))
+    if not job_id.is_file():raise SystemExit('DETAIL 缺少当前翻译的论文编号')
+    publish(dest/'cn.pdf',destination(job_id.read_text().strip()+'-zh.pdf'))
     refresh_index()
 except PermissionError:
     raise SystemExit('DETAIL 无法写入 PDF，请关闭占用译稿的窗口后重试。')
