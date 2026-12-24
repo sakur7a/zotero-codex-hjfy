@@ -42,6 +42,16 @@ function listModels() {
   return listing;
 }
 async function discoverModels(win) {
+  let choices=[];
+  try {
+    let home=Services.env.get("CODEX_HOME") || Services.env.get("USERPROFILE")+"\\.codex";
+    let path=home+"\\models_cache.json", cache=await win.IOUtils.readJSON(path);
+    choices=cache.models.filter(m=>m.visibility==="list" && /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(m.slug)
+      && (!m.supported_reasoning_levels?.length || m.supported_reasoning_levels.some(l=>l.effort==="low"))).map(m=>m.slug);
+    let age=Date.now()-(await win.IOUtils.stat(path)).lastModified;
+    if (age>=-2000 && age<=3600000 && choices.includes(selectedModel()))
+      return {choices,origin:"Codex 本地缓存"};
+  } catch(e) { Zotero.debug(String(e)); }
   try {
     let dir=await prepareWorker(win,"models");
     try {
@@ -51,13 +61,6 @@ async function discoverModels(win) {
         return {choices:models,origin:"本机 Codex"};
       }
     } finally { await win.IOUtils.remove(dir,{recursive:true}); }
-  } catch(e) { Zotero.debug(String(e)); }
-  let choices=[];
-  try {
-    let home=Services.env.get("CODEX_HOME") || Services.env.get("USERPROFILE")+"\\.codex";
-    let cache=await win.IOUtils.readJSON(home+"\\models_cache.json");
-    choices=cache.models.filter(m=>m.visibility==="list" && /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(m.slug)
-      && (!m.supported_reasoning_levels?.length || m.supported_reasoning_levels.some(l=>l.effort==="low"))).map(m=>m.slug);
   } catch(e) { Zotero.debug(String(e)); }
   if (!choices.length) return {choices:[selectedModel()],origin:"未连接 Codex，保留当前模型"};
   if (!choices.includes(selectedModel())) Zotero.Prefs.set(modelPref,choices[0]);
@@ -87,7 +90,7 @@ async function addModels(win,tools) {
   refresh();
   tools.appendChild(menu);
 }
-async function worker(dir, action, id, model) {
+async function worker(dir, action, id, model, win, status) {
   let dest = dir+"\\"+action+".json";
   let exe = Zotero.File.pathToFile(Services.env.get("SystemRoot")+"\\py.exe");
   if (!exe.exists()) exe = Zotero.File.pathToFile(Services.env.get("LOCALAPPDATA")+"\\Programs\\Python\\Launcher\\py.exe");
@@ -96,10 +99,27 @@ async function worker(dir, action, id, model) {
   p.init(exe);
   p.startHidden = true;
   let args = ["-3.12","-X","utf8",dir+"\\worker.py",action,id,dest,model];
-  await new Promise((resolve,reject)=>p.runwAsync(args,args.length,{observe(_,topic){
-    if (topic==="process-finished" && p.exitValue===0) resolve();
-    else reject(Error("Python 启动失败，请检查 py -3.12 及依赖。"));
-  }}));
+  let timer;
+  if (action==="zh" && status) {
+    timer=win.setInterval(async()=>{
+      try {
+        let data=await win.IOUtils.readJSON(dir+"\\usage.json");
+        if (timer && data.estimate) {
+          win.clearInterval(timer); timer=null;
+          status(data.estimate);
+        }
+      } catch { /* The worker has not finished extracting the source yet. */ }
+    },1200);
+  }
+  try {
+    await new Promise((resolve,reject)=>p.runwAsync(args,args.length,{observe(_,topic){
+      if (topic==="process-finished" && p.exitValue===0) resolve();
+      else reject(Error("Python 启动失败，请检查 py -3.12 及依赖。"));
+    }}));
+  } finally {
+    if (timer) win.clearInterval(timer);
+    timer=null;
+  }
   let data=JSON.parse(await Zotero.File.getContentsAsync(dest));
   if (data.error) throw Error(data.error+"\n日志："+dir+"\\worker.log");
   return data;
@@ -188,11 +208,13 @@ async function processPaper(win,id,status,desktopPDF=null) {
       }
     }
     if (!desktopPDF) await pane.selectItem(item.id);
+    let usage={summary:"已有中文附件 · 0 token",details:"已核对 Zotero 中文附件，未调用翻译模型。"};
     for (let kind of ["pdf","zh"]) {
       if ((await files(item,id))[kind]) continue;
       let ready=desktopPDF && kind==="zh";
       status(ready?"正在添加中文译文":kind==="pdf"?"正在下载原文":"正在用 "+model+" 翻译和编译，完成后自动归档");
-      let result=ready?{path:desktopPDF}:await worker(dir,kind,id,model);
+      let result=ready?{path:desktopPDF}:await worker(dir,kind,id,model,win,status);
+      if (kind==="zh") usage=result.usage;
       if (item.deleted || !Zotero.Items.get(item.id)) throw Error("原条目已删除");
       if ((await files(item,id))[kind]) continue;
       await Zotero.Attachments.importFromFile({file:result.path,parentItemID:item.id,
@@ -201,12 +223,22 @@ async function processPaper(win,id,status,desktopPDF=null) {
     const checked=await files(item,id);
     if (!checked.pdf || !checked.zh) throw Error("未能核验原文和译文，请重试");
     await win.IOUtils.remove(dir,{recursive:true});
-    status("原文和译文已就绪");
+    if (!desktopPDF) {
+      usage=usage||{summary:"用量未返回",details:"本次翻译未返回完整的用量记录。"};
+      try {
+        const path=usagePath();
+        await win.IOUtils.writeJSON(path,{id,at:Date.now(),...usage},{tmpPath:path+"."+id+".tmp"});
+      } catch(e) { Zotero.logError(e); }
+    }
+    status("原文和译文已就绪"+(!desktopPDF?" · "+usage.summary:""));
     return item.id;
   } finally { active.delete(base); }
 }
 function libraryDir() {
   return Services.env.get("USERPROFILE")+"\\Documents\\Codex HJFY";
+}
+function usagePath() {
+  return Services.env.get("LOCALAPPDATA")+"\\LunaPaper\\last-zotero-usage.json";
 }
 function add(win) {
   watchDesktop(win);
@@ -230,6 +262,17 @@ function add(win) {
     catch(e){ Zotero.logError(e); win.alert("Codex HJFY · "+id+"\n"+e.message); }
   });
   tools.appendChild(menu);
+  let usageItem=doc.createXULElement("menuitem");
+  usageItem.id=menuID+"-usage";
+  usageItem.setAttribute("label","Codex HJFY · 上次翻译用量");
+  usageItem.addEventListener("command",async()=>{
+    try {
+      let data=await win.IOUtils.readJSON(usagePath());
+      Services.prompt.alert(win,"Codex HJFY · 翻译用量",
+        data.id+"　"+new Date(data.at).toLocaleString()+"\n\n"+data.details);
+    } catch { win.alert("还没有本插件的翻译用量记录。"); }
+  });
+  tools.appendChild(usageItem);
   let library=doc.createXULElement("menuitem");
   library.id=menuID+"-library";
   library.setAttribute("label","Codex HJFY · 打开译文库");
@@ -259,6 +302,7 @@ function onMainWindowUnload({window}) {
   modelObservers.delete(window);
   window.clearInterval(inboxTimers.get(window)); inboxTimers.delete(window);
   window.document.getElementById(menuID+"-library")?.remove();
+  window.document.getElementById(menuID+"-usage")?.remove();
   window.document.getElementById(menuID)?.remove(); window.document.getElementById(menuID+"-models")?.remove(); }
 function shutdown() { delete Zotero.CodexHjfyImport; for (let window of Zotero.getMainWindows()) onMainWindowUnload({window}); }
 

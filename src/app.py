@@ -13,6 +13,7 @@ except (ValueError,OSError):cfg={}
 
 from translation_library import LIBRARY, resolve_old, refresh_index, rebuild
 from paperqueue import Paper,Scheduler,parse
+from codex_runtime import cached_models, native_models
 from jobfiles import mutex,write
 from queue import SimpleQueue
 import win32event,win32api,winerror
@@ -34,16 +35,14 @@ def async_do(fn,ok,err):
 def selected():
     ids=table.selection()
     return next((t for t in jobs.items if t.uid in ids),None)
-def available_models():
-    home=Path(os.environ.get("CODEX_HOME",Path.home()/".codex"))
+def show_usage():
+    t=selected()
+    if not t:return
     try:
-        models=json.loads((home/"models_cache.json").read_text("utf8"))["models"]
-        return list(dict.fromkeys(m["slug"] for m in models
-            if m.get("visibility")=="list" and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*",m["slug"])
-            and (not m.get("supported_reasoning_levels") or any(
-                level.get("effort")=="low" for level in m["supported_reasoning_levels"])))) or ["gpt-6-luna"]
+        text=json.loads(Path(t.log+'.usage.json').read_text('utf8'))["details"]
     except (OSError,ValueError,TypeError,KeyError):
-        return ["gpt-6-luna"]
+        text=t.usage or "未记录本次用量。"
+    messagebox.showinfo("Codex HJFY · 翻译用量",t.name+"\n\n"+text,parent=win)
 
 def store():
     cfg.update(model=jobs.model,auto=auto.get(),limit=limit.get())
@@ -69,8 +68,9 @@ def controls(*_):
     for b in actions:b.pack_forget()
     if not t:
         note.set('选中论文可查看日志或管理任务。');return
-    note.set((t.detail or t.source).splitlines()[0][:68])
+    note.set(((t.detail or t.source).splitlines()[0]+('   ·   '+t.usage if t.usage else ''))[:96])
     if t.log:logs.pack(side='left')
+    if t.usage:usagebtn.pack(side='left',padx=(6,0))
     if t.proc or t.state=='等待中':
         stop.config(text='取消' if t.proc else '移出队列',state='disabled' if t.cancel else 'normal')
         stop.pack(side='right');return
@@ -267,7 +267,8 @@ if __name__=='__main__':
     box=tk.Frame(win,bg=BG,padx=round(22*scale),pady=round(17*scale));box.pack(fill='both',expand=True)
     top=tk.Frame(box,bg=BG);top.pack(fill='x')
     tk.Label(top,text='Codex HJFY',bg=BG,fg=INK,font=('Segoe UI Semibold',18)).pack(side='left')
-    choices=available_models()
+    recent=cached_models()
+    choices=recent or cached_models(None) or ["gpt-6-luna"]
     saved=cfg.get("model","gpt-6-luna")
     jobs.model=saved if saved in choices else choices[0]
     tk.Label(top,text=' · Low',bg=BG,fg=GREEN,font=('Segoe UI',10)).pack(side='right')
@@ -279,14 +280,14 @@ if __name__=='__main__':
         store()
         status.set("后续任务将使用 "+jobs.model+" · Low")
     selector.bind("<<ComboboxSelected>>",select_model)
-    from codex_runtime import native_models
     def update_choices(values):
         if values:
             selector.configure(values=values)
             if jobs.model not in values:
                 selector.set(values[0])
                 select_model(None)
-    async_do(native_models,update_choices,lambda msg:status.set("使用本地模型缓存"))
+    if saved not in recent:
+        async_do(native_models,update_choices,lambda msg:status.set("使用本地模型缓存"))
     tk.Label(top,text="翻译模型  ",**label).pack(side="right")
     tk.Label(box,text='粘贴 arXiv 编号或论文链接，每行一篇。也可以多选 PDF。',**label).pack(anchor='w',pady=(12,5))
     row=tk.Frame(box,bg='white',highlightbackground='#C9D6CF',highlightthickness=1);row.pack(fill='x')
@@ -322,7 +323,8 @@ if __name__=='__main__':
     logs=btn(tools,'日志',lambda:view('log'));openbtn=btn(tools,'打开 PDF',lambda:view('path'),True)
     add=btn(tools,'添加到 Zotero…',lambda:archive(selected()))
     stop=btn(tools,'取消',lambda:jobs.stop(selected()));retry=btn(tools,'重试',lambda:jobs.retry(selected()),True)
-    remove=btn(tools,'移除记录',drop);actions=[logs,openbtn,add,stop,retry,remove]
+    usagebtn=btn(tools,'用量',show_usage)
+    remove=btn(tools,'移除记录',drop);actions=[logs,usagebtn,openbtn,add,stop,retry,remove]
     tk.Label(box,textvariable=status,anchor='w',width=1,fg='#506564',bg=BG,font=('Microsoft YaHei UI',9)).pack(fill='x',pady=(8,0))
     restore();refresh()
     if jobs.items:table.selection_set(jobs.items[-1].uid);table.see(jobs.items[-1].uid)

@@ -140,11 +140,11 @@ def prepare(items, roles, meanings):
         opening=text[:3000],
         headings=head,
         excerpts=excerpts,
-        frequent=frequent,
+        frequent=[term for term in frequent if not any(term in pairs for pairs in contrasts.values())],
         contrasting_uses=contrasts,
     )
     summary = "\n".join(intro)
-    if summary and summary not in outline["opening"]:
+    if summary and not all(part in outline["opening"] for part in intro):
         outline["title_and_abstract"] = summary[:1450]
     return text, outline, texts, (summary if len(summary) >= 180 else text)[:1500]
 

@@ -33,6 +33,7 @@ class Paper:
     path:str=''
     log:str=''
     uid:str=field(default_factory=lambda:uuid.uuid4().hex)
+    usage:str=''
     proc:object=None
     handle:object=None
     cancel:bool=False
@@ -44,7 +45,7 @@ class Paper:
     def key(self):
         return self.source if self.source.startswith('https:') else os.path.normcase(self.source)
     def record(self):
-        return {k:getattr(self,k) for k in ('source','route','state','detail','path','log','uid')}
+        return {k:getattr(self,k) for k in ('source','route','state','detail','path','log','uid','usage')}
 class Scheduler:
     def __init__(self,root,home,post,finish,changed,limit=3):
         self.root=root;self.home=home;self.post=post;self.finish=finish;self.changed=changed
@@ -72,8 +73,9 @@ class Scheduler:
     def start(self,t):
         logs=self.home/'logs';logs.mkdir(exist_ok=True,parents=True)
         t.log=str(logs/(time.strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:10]+'.log'))
-        t.cancel=False;t.detail='准备中';t.state='运行中'
-        env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',HJFY_MODEL=self.model,HJFY_MODEL_SUFFIX='-'+self.model,LUNA_WAIT='1')
+        t.cancel=False;t.detail='准备中';t.state='运行中';t.usage=''
+        env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',HJFY_MODEL=self.model,
+                 HJFY_MODEL_SUFFIX='-'+self.model,LUNA_WAIT='1',HJFY_USAGE_PATH=t.log+'.usage.json')
         # The child waits for a byte before launching any compiler or model subprocess.
         job=win32job.CreateJobObject(None,'')
         try:
@@ -102,6 +104,7 @@ class Scheduler:
                     if not line:continue
                     last=line;progress=''
                     if line.startswith('RESULT '):result=line[7:]
+                    elif line.startswith(('ESTIMATE ','USAGE ')):self.post(self.measure,t,line.split(' ',1)[1])
                     elif line.startswith('DETAIL '):details.append(line[7:])
                     elif line.startswith('WARN '):details.append(line[5:])
                     elif line.startswith('ENTRY '):progress='主文件 · '+line[6:]
@@ -121,6 +124,8 @@ class Scheduler:
             self.post(self.complete,t,result,'\n'.join(details))
     def progress(self,t,detail):
         if t.proc and not t.cancel:t.detail=detail;self.changed()
+    def measure(self,t,summary):
+        if t.proc and not t.cancel:t.usage=summary;self.changed()
     def complete(self,t,path,reason):
         t.handle.Close();t.handle=None;t.proc=None
         if t.cancel:t.state='已取消';t.detail='可继续翻译'

@@ -120,6 +120,8 @@ def risks(source, target, role, senses, recovered):
         findings.append((6, "remove calques and excessive nominalization"))
     if re.search(r"\b(?:per|each|every)\b", source, re.I) and len(re.findall(r"\d+", source)) >= 2:
         findings.append((4, "attach each quantity to the right object and denominator"))
+    if len(re.findall(r"\d+(?:\.\d+)?(?:万亿|万|亿)", source)) >= 2:
+        findings.append((7, "verify scaled counts, units, qualifiers and their respective objects"))
     if role == "caption" and len(source) > 230:
         findings.append((3, "clarify what each panel shows"))
     if len(source) > 320 and (len(target) < 0.16 * len(source) or len(target) > len(source)):

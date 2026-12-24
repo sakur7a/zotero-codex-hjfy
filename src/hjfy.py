@@ -1,7 +1,8 @@
 from pathlib import Path
-import sys,os,re,tarfile,subprocess as sp,shutil,zipfile
+import sys,os,re,tarfile,subprocess as sp,shutil,zipfile,time
 from jobfiles import claim,mutex
 if os.environ.pop('LUNA_WAIT',None)=='1' and sys.stdin.read(1)!='1':sys.exit(1)
+started=time.monotonic()
 root=Path(os.getenv('HJFY_DATA',Path(__file__).resolve().parent))
 def command(name):
     if os.getenv('LUNA_ARCHIVE'):return [sys.executable,os.environ['LUNA_ARCHIVE'],'--worker',name]
@@ -60,5 +61,8 @@ if '--build' not in sys.argv:sp.run(command('translate'),check=True)
 name=ident+suffix
 (job/'zh/id').write_text(name)
 print('BUILD',flush=True);sp.run(command('build'),check=True)
+if '--build' not in sys.argv:
+    from translation_usage import built
+    built(job/'batches',started)
 print('RESULT',destination(f'{name}-zh.pdf'),flush=True)
 

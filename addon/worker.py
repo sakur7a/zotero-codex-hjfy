@@ -51,16 +51,27 @@ def run():
         from translation_library import destination,refresh_index
         refresh_index()
         path=destination(ident+suffix+'-zh.pdf')
-        if not valid(path):
+        if valid(path):
+            return dict(path=str(path),usage=dict(summary="已复用本地译稿 · 0 token",
+                                                    details="已有完整中文 PDF，未调用翻译模型。"))
+        else:
             env=dict(os.environ,HJFY_DATA=str(root),HJFY_MODEL=model,HJFY_MODEL_SUFFIX=suffix,
-                     PYTHONUTF8='1',LUNA_ARCHIVE=str(Path(__file__).with_name('engine.pyz')))
+                     PYTHONUTF8='1',LUNA_ARCHIVE=str(Path(__file__).with_name('engine.pyz')),
+                     HJFY_USAGE_PATH=str(folder/'usage.json'))
             subprocess.run([sys.executable,env['LUNA_ARCHIVE'],'--worker','hjfy',ident],
                            check=True,env=env)
     else:
         raise ValueError(action)
     if not valid(path):
         raise ValueError('无效或不完整的 PDF')
-    return dict(path=str(path))
+    result=dict(path=str(path))
+    if action=='zh':
+        try:
+            usage=json.loads((folder/'usage.json').read_text('utf8'))
+            result['usage']={k:usage[k] for k in ('summary','details')}
+        except (OSError,ValueError,KeyError,TypeError):
+            pass
+    return result
 
 if __name__=='__main__':
     action,ident,dest=sys.argv[1:4]

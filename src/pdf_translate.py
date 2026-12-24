@@ -1,4 +1,6 @@
 from pathlib import Path
+import time
+started = time.monotonic()
 import pymupdf as fitz, re, sys, os, json, subprocess as sp, hashlib
 from jobfiles import claim, write
 
@@ -170,4 +172,7 @@ stage = target.with_suffix(".part.pdf")
 doc.save(stage, garbage=3, deflate=True)
 stage.replace(target)
 refresh_index()
+if "--build" not in sys.argv:
+    from translation_usage import built
+    built(job / "batches", started)
 print("RESULT", target, flush=True)

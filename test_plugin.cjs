@@ -40,3 +40,67 @@ test("renamed originals and existing translations",async()=>{
   const have=await load().files(item,"2512.15603");
   assert.ok(have.pdf && have.zh);
 });
+
+test("recent local model list skips worker and filters unavailable choices",async()=>{
+  const ctx=load();
+  ctx.Services={env:{get:()=>"C:\\test"}};
+  ctx.Zotero.Prefs={get:()=>"visible"};
+  ctx.Zotero.debug=()=>{};
+  const io={
+    readJSON:async()=>({models:[
+      {slug:"visible",visibility:"list",supported_reasoning_levels:[{effort:"low"}]},
+      {slug:"expensive",visibility:"list",supported_reasoning_levels:[{effort:"high"}]},
+      {slug:"unexpected",visibility:"hide"}]}),
+    stat:async()=>({lastModified:Date.now()})
+  };
+  let starts=0;
+  ctx.prepareWorker=async()=>{starts++;return "dir"};
+  ctx.worker=async()=>({models:["visible","other"]});
+  const win={IOUtils:{...io,remove:async()=>{}}};
+  const current=await ctx.discoverModels(win);
+  assert.deepEqual([...current.choices],["visible"]);
+  assert.equal(starts,0);
+  win.IOUtils.stat=async()=>({lastModified:Date.now()-7200000});
+  assert.deepEqual([...(await ctx.discoverModels(win)).choices],["visible","other"]);
+  assert.equal(starts,1);
+});
+
+test("translation progress interval stops on success and on failure",async()=>{
+  const ctx=load();
+  ctx.Services={env:{get:()=>"C:\\test"}};
+  const process={init(){},exitValue:0};
+  ctx.Components={classes:{"@mozilla.org/process/util;1":{createInstance:()=>process}},interfaces:{}};
+  ctx.Zotero.File={pathToFile:()=>({exists:()=>true}),getContentsAsync:async()=>JSON.stringify({path:"ok"})};
+  let interval, messages=[], clears=0;
+  const win={
+    setInterval(fn){interval=fn;return 12},
+    clearInterval(id){assert.equal(id,12);clears++},
+    IOUtils:{readJSON:async()=>({estimate:"estimate"})}
+  };
+  process.runwAsync=async(_,n,handler)=>{await interval();handler.observe(null,"process-finished")};
+  await ctx.worker("d","zh","id","model",win,m=>messages.push(m));
+  assert.deepEqual(messages,["estimate"]);
+  assert.equal(clears,1);
+  process.runwAsync=(_,n,handler)=>handler.observe(null,"process-failed");
+  await assert.rejects(ctx.worker("d","zh","id","model",win,()=>{}));
+  assert.equal(clears,2);
+});
+
+test("existing connector entry and both files do not invoke the translator",async()=>{
+  const ctx=load();
+  ctx.Services={env:{get:()=>"C:\\test"}};
+  ctx.Zotero.Prefs={get:()=>"test-model"};
+  ctx.Zotero.logError=e=>{throw e};
+  ctx.find=async()=>({id:42});
+  ctx.files=async()=>({pdf:true,zh:true});
+  ctx.prepareWorker=async()=>"temp";
+  ctx.worker=async()=>{throw Error("should not run")};
+  let saved, messages=[];
+  const win={
+    ZoteroPane:{getSelectedCollection:()=>null,selectItem:async()=>{}},
+    IOUtils:{remove:async()=>{},writeJSON:async(_,data)=>{saved=data}}
+  };
+  assert.equal(await ctx.processPaper(win,"2501.12345",m=>messages.push(m)),42);
+  assert.match(saved.summary,/0 token/);
+  assert.match(messages.at(-1),/0 token/);
+});

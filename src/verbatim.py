@@ -109,10 +109,31 @@ def _is_name(name):
     return not all(part in COMMON or len(part) == 1 for part in parts)
 
 
-def paper_names(texts, suggested=()):
+def paper_names(texts, suggested=(), roles=None):
     """Require independent evidence, not a guessed list of proper nouns."""
     corpus = "\n".join(texts.values())
     names = set()
+    # A simple title-case word may name a dataset in a comparison table, yet
+    # mean something ordinary elsewhere. Require prose evidence and exact case.
+    prose = "\n".join(v for k, v in texts.items() if roles and roles.get(k) != "table")
+    for k, label in texts.items():
+        if (
+            not roles
+            or roles.get(k) != "table"
+            or not re.fullmatch(r"[A-Z][a-z]{2,28}", label)
+            or not _is_name(label)
+        ):
+            continue
+        kind = r"(?i:dataset|benchmark|corpus|model|algorithm|method|library|framework|system)"
+        if re.search(
+            r"\b"
+            + re.escape(label)
+            + r"(?: +|(?: *,| +is) +(?:the|a|an) +[^.\n]{0,52}?)"
+            + kind
+            + r"\b",
+            prose,
+        ):
+            names.add(label)
     for m in DECLARED.finditer(corpus):
         candidate = m[1].rstrip(".")
         if _is_name(candidate):
