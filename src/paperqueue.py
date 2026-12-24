@@ -48,7 +48,7 @@ class Paper:
 class Scheduler:
     def __init__(self,root,home,post,finish,changed,limit=3):
         self.root=root;self.home=home;self.post=post;self.finish=finish;self.changed=changed
-        self.limit=limit;self.items=[];self.paused=False
+        self.model="gpt-6-luna";self.limit=limit;self.items=[];self.paused=False
     @property
     def active(self):return [t for t in self.items if t.proc is not None]
     def add(self,source,route):
@@ -73,7 +73,7 @@ class Scheduler:
         logs=self.home/'logs';logs.mkdir(exist_ok=True,parents=True)
         t.log=str(logs/(time.strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:10]+'.log'))
         t.cancel=False;t.detail='准备中';t.state='运行中'
-        env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',HJFY_MODEL='gpt-6-luna',LUNA_WAIT='1')
+        env=dict(os.environ,PYTHONUTF8='1',PYTHONIOENCODING='utf-8',HJFY_MODEL=self.model,HJFY_MODEL_SUFFIX='-'+self.model,LUNA_WAIT='1')
         # The child waits for a byte before launching any compiler or model subprocess.
         job=win32job.CreateJobObject(None,'')
         try:

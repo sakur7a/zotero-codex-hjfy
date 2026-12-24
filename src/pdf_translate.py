@@ -172,7 +172,7 @@ for n,page in enumerate(doc,1):
     writer.write_text(page)
 out=root/'outputs'
 out.mkdir(exist_ok=True)
-target=out/(('Qwen-Image-Layered-1.5' if sample else path.stem+'-'+job.name[:6])+'-zh.pdf')
+target=out/(('Qwen-Image-Layered-1.5' if sample else path.stem+'-'+job.name[:6])+('' if model=='gpt-6-luna' else '-'+model)+'-zh.pdf')
 
 print('RENDER',flush=True)
 stage=target.with_suffix('.part.pdf')

@@ -42,9 +42,10 @@ def run():
         fetch('pdf',path)
     elif action=='zh':
         root=Path(os.environ['LOCALAPPDATA'])/'LunaPaper'/'data'
-        path=root/'outputs'/(ident+'-luna-zh.pdf')
+        suffix='-luna' if model=='gpt-6-luna' else '-'+model
+        path=root/'outputs'/(ident+suffix+'-zh.pdf')
         if not valid(path):
-            env=dict(os.environ,HJFY_DATA=str(root),HJFY_MODEL='gpt-6-luna',
+            env=dict(os.environ,HJFY_DATA=str(root),HJFY_MODEL=model,HJFY_MODEL_SUFFIX=suffix,
                      PYTHONUTF8='1',LUNA_ARCHIVE=str(Path(__file__).with_name('engine.pyz')))
             subprocess.run([sys.executable,env['LUNA_ARCHIVE'],'--worker','hjfy',ident],
                            check=True,env=env)
@@ -55,7 +56,10 @@ def run():
     return dict(path=str(path))
 
 if __name__=='__main__':
-    action,ident,dest=sys.argv[1:]
+    action,ident,dest=sys.argv[1:4]
+    model=sys.argv[4] if len(sys.argv)>4 else 'gpt-6-luna'
+    if not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]*',model):
+        raise ValueError('Invalid model')
     folder=Path(dest).parent
     with (folder/'worker.log').open('a',encoding='utf8') as log:
         os.dup2(log.fileno(),1)

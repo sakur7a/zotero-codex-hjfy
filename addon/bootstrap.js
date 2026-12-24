@@ -23,7 +23,42 @@ async function find(base) {
   }
   return [...found.values()][0];
 }
-async function worker(dir, action, id) {
+const modelPref="codexHjfyImport.model";
+function selectedModel() {
+  return Zotero.Prefs.get(modelPref) || "gpt-6-luna";
+}
+async function addModels(win,tools) {
+  let doc=win.document;
+  let choices=[];
+  try {
+    let home=Services.env.get("CODEX_HOME") || Services.env.get("USERPROFILE")+"\\.codex";
+    let cache=await win.IOUtils.readJSON(home+"\\models_cache.json");
+    choices=cache.models.filter(m=>m.visibility==="list" && /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/.test(m.slug)
+      && (!m.supported_reasoning_levels?.length || m.supported_reasoning_levels.some(l=>l.effort==="low"))).map(m=>m.slug);
+  } catch(e) { Zotero.debug(String(e)); }
+  if (!choices.length) choices=[selectedModel()];
+  if (!choices.includes(selectedModel())) Zotero.Prefs.set(modelPref,choices[0]);
+  if (!doc.getElementById(menuID) || doc.getElementById(menuID+"-models")) return;
+  let menu=doc.createXULElement("menu"), popup=doc.createXULElement("menupopup");
+  menu.id=menuID+"-models";
+  menu.appendChild(popup);
+  function refresh(){
+    menu.setAttribute("label","Codex HJFY · 翻译模型（"+selectedModel()+"）");
+    for(let option of popup.children) option.setAttribute("checked",String(option.getAttribute("label")===selectedModel()));
+  }
+  for(let slug of new Set(choices)) {
+    let option=doc.createXULElement("menuitem");
+    option.setAttribute("type","radio");
+    option.setAttribute("name",menuID+"-choice");
+    option.setAttribute("label",slug);
+    option.addEventListener("command",()=>{ Zotero.Prefs.set(modelPref,slug); refresh(); });
+    popup.appendChild(option);
+  }
+  popup.addEventListener("popupshowing",refresh);
+  refresh();
+  tools.appendChild(menu);
+}
+async function worker(dir, action, id, model) {
   let dest = dir+"\\"+action+".json";
   let exe = Zotero.File.pathToFile(Services.env.get("SystemRoot")+"\\py.exe");
   if (!exe.exists()) exe = Zotero.File.pathToFile(Services.env.get("LOCALAPPDATA")+"\\Programs\\Python\\Launcher\\py.exe");
@@ -31,7 +66,7 @@ async function worker(dir, action, id) {
   let p = Components.classes["@mozilla.org/process/util;1"].createInstance(Components.interfaces.nsIProcess);
   p.init(exe);
   p.startHidden = true;
-  let args = ["-3.12","-X","utf8",dir+"\\worker.py",action,id,dest];
+  let args = ["-3.12","-X","utf8",dir+"\\worker.py",action,id,dest,model];
   await new Promise((resolve,reject)=>p.runwAsync(args,args.length,{observe(_,topic){
     if (topic==="process-finished" && p.exitValue===0) resolve();
     else reject(Error("Python 启动失败，请检查 py -3.12 及依赖。"));
@@ -58,6 +93,7 @@ async function files(item,id) {
   return have;
 }
 async function processPaper(win,id,status) {
+  const model=selectedModel();
   const base=id.split("v")[0], pane=win.ZoteroPane;
   if (active.has(base)) throw Error("该论文正在处理。");
   active.add(base);
@@ -72,7 +108,7 @@ async function processPaper(win,id,status) {
     let item=await find(base);
     if (!item) {
       status("正在读取 arXiv 元数据");
-      let meta=await worker(dir,"meta",id);
+      let meta=await worker(dir,"meta",id,model);
       item=await find(base);
       if (!item) {
         item=new Zotero.Item("preprint");
@@ -86,8 +122,8 @@ async function processPaper(win,id,status) {
     await pane.selectItem(item.id);
     for (let kind of ["pdf","zh"]) {
       if ((await files(item,id))[kind]) continue;
-      status(kind==="pdf"?"正在下载原文":"正在翻译和编译，完成后自动归档");
-      let result=await worker(dir,kind,id);
+      status(kind==="pdf"?"正在下载原文":"正在用 "+model+" 翻译和编译，完成后自动归档");
+      let result=await worker(dir,kind,id,model);
       if (item.deleted || !Zotero.Items.get(item.id)) throw Error("原条目已删除");
       if ((await files(item,id))[kind]) continue;
       await Zotero.Attachments.importFromFile({file:result.path,parentItemID:item.id,
@@ -106,7 +142,7 @@ function add(win) {
   menu.setAttribute("label","Codex HJFY · 导入并翻译 arXiv 论文…");
   menu.addEventListener("command",async()=>{
     let value={value:""};
-    if (!Services.prompt.prompt(win,"Codex HJFY","输入 arXiv 编号或链接，将保存到我的文库",value,null,{})) return;
+    if (!Services.prompt.prompt(win,"Codex HJFY","当前模型："+selectedModel()+" · Low\n输入 arXiv 编号或链接，将保存到我的文库",value,null,{})) return;
     let id=parse(value.value);
     if (!id) return win.alert("请输入有效的 arXiv 编号或论文链接。");
     let notify=text=>{
@@ -119,6 +155,7 @@ function add(win) {
     catch(e){ Zotero.logError(e); win.alert("Codex HJFY · "+id+"\n"+e.message); }
   });
   tools.appendChild(menu);
+  addModels(win,tools).catch(e=>Zotero.logError(e));
 }
 async function startup(data) {
   root=data.rootURI;
@@ -126,6 +163,6 @@ async function startup(data) {
   for (let win of Zotero.getMainWindows()) add(win);
 }
 function onMainWindowLoad({window}) { add(window); }
-function onMainWindowUnload({window}) { window.document.getElementById(menuID)?.remove(); }
+function onMainWindowUnload({window}) { window.document.getElementById(menuID)?.remove(); window.document.getElementById(menuID+"-models")?.remove(); }
 function shutdown() { for (let window of Zotero.getMainWindows()) onMainWindowUnload({window}); }
 

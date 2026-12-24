@@ -33,8 +33,19 @@ def async_do(fn,ok,err):
 def selected():
     ids=table.selection()
     return next((t for t in jobs.items if t.uid in ids),None)
+def available_models():
+    home=Path(os.environ.get("CODEX_HOME",Path.home()/".codex"))
+    try:
+        models=json.loads((home/"models_cache.json").read_text("utf8"))["models"]
+        return list(dict.fromkeys(m["slug"] for m in models
+            if m.get("visibility")=="list" and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*",m["slug"])
+            and (not m.get("supported_reasoning_levels") or any(
+                level.get("effort")=="low" for level in m["supported_reasoning_levels"])))) or ["gpt-6-luna"]
+    except (OSError,ValueError,TypeError,KeyError):
+        return ["gpt-6-luna"]
+
 def store():
-    cfg.update(auto=auto.get(),limit=limit.get())
+    cfg.update(model=jobs.model,auto=auto.get(),limit=limit.get())
     if not PREF.exists() or PREF.read_text('utf8')!=json.dumps(cfg,ensure_ascii=False):write(PREF,json.dumps(cfg,ensure_ascii=False))
     write(HISTORY,json.dumps([t.record() for t in jobs.items],ensure_ascii=False))
 def restore():
@@ -229,7 +240,19 @@ if __name__=='__main__':
     box=tk.Frame(win,bg=BG,padx=round(22*scale),pady=round(17*scale));box.pack(fill='both',expand=True)
     top=tk.Frame(box,bg=BG);top.pack(fill='x')
     tk.Label(top,text='Codex HJFY',bg=BG,fg=INK,font=('Segoe UI Semibold',18)).pack(side='left')
-    tk.Label(top,text='GPT-6 Luna   ·   Low',bg=BG,fg=GREEN,font=('Segoe UI',10)).pack(side='right')
+    choices=available_models()
+    saved=cfg.get("model","gpt-6-luna")
+    jobs.model=saved if saved in choices else choices[0]
+    tk.Label(top,text=' · Low',bg=BG,fg=GREEN,font=('Segoe UI',10)).pack(side='right')
+    selector=ttk.Combobox(top,values=choices,width=19,state="readonly",font=('Segoe UI',10))
+    selector.set(jobs.model)
+    selector.pack(side='right')
+    def select_model(event):
+        jobs.model=selector.get()
+        store()
+        status.set("后续任务将使用 "+jobs.model+" · Low")
+    selector.bind("<<ComboboxSelected>>",select_model)
+    tk.Label(top,text="翻译模型  ",**label).pack(side="right")
     tk.Label(box,text='粘贴 arXiv 编号或论文链接，每行一篇。也可以多选 PDF。',**label).pack(anchor='w',pady=(12,5))
     row=tk.Frame(box,bg='white',highlightbackground='#C9D6CF',highlightthickness=1);row.pack(fill='x')
     entry=tk.Text(row,width=40,height=2,font=('Segoe UI',11),bd=0,fg=INK,wrap='none',undo=True)

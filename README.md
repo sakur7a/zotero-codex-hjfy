@@ -4,16 +4,20 @@ Windows 上的独立 Zotero 10 插件。通过 arXiv 编号或链接保存论文
 
 ## 安装和使用
 
-1. 安装 Python 3.12（含 Windows Python Launcher），运行 `py -3.12 -m pip install pywin32`。登录本机 Codex，确认可用 `gpt-6-luna`。首次编译会下载并校验 HJFY 引擎。
+1. 安装 Python 3.12（含 Windows Python Launcher），运行 `py -3.12 -m pip install pywin32`。登录本机 Codex，确认账号可使用所选模型。首次编译会下载并校验 HJFY 引擎。
 2. 在 Zotero 的「工具 → 插件」中打开齿轮菜单，选择「从文件安装插件」，选中 [codex-hjfy.xpi](./codex-hjfy.xpi)。
 3. 选择「工具 → Codex HJFY · 导入并翻译 arXiv 论文…」，输入如 `2512.15603v1`、`https://arxiv.org/abs/2512.15603` 或 PDF 链接。一次输入一篇，翻译时保持 Zotero 运行。
+
+## 选择模型
+
+在「工具 → Codex HJFY · 翻译模型」中选择。插件与桌面版分别保存选择，默认使用 `gpt-6-luna`，推理强度为 Low。启动时读取本机 Codex 模型缓存，只列出可见且支持 Low 的模型。切换模型不会重译 Zotero 已有的中文附件。需要测试另一模型时，可选择一篇尚未翻译的论文。
 
 ## 与浏览器 Connector 配合
 
 - 已保存的论文按编号匹配个人库中的 URL、DOI、Archive ID 和 Extra 等字段。匹配时忽略版本号，保留已有条目、笔记和附件。多条命中时请先选中目标条目。
 - 未匹配时读取 arXiv 标题、作者和日期，创建预印本条目，并加入当前选中的个人分类。只操作「我的文库」。
 - 先补原文，再补译文。已有可用 PDF 会按标题、文件名和来源识别，未知版本的原文默认复用。若论文只有补充材料且文件名未标明，可能被当作原文。无法从元数据识别编号的条目可能重复创建。
-- 复用同编号的 Luna Paper 中文 PDF。翻译失败后可再次输入，保留已成功导入的原文。无 LaTeX 源码的论文暂不支持翻译。
+- 复用相同编号、相同模型的本地译稿，兼容旧版 Luna 缓存。翻译失败后可再次输入，保留已成功导入的原文。无 LaTeX 源码的论文暂不支持翻译。
 - 仅处理可信论文。翻译会向 Codex 发送论文内容并使用个人额度。缓存和失败日志位于 `%LOCALAPPDATA%\LunaPaper`。
 
 ## 开发

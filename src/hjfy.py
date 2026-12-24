@@ -15,11 +15,13 @@ ident=sys.argv[1].strip().rstrip('/').split('/')[-1] if len(sys.argv)>1 else '25
 if not re.fullmatch(r'\d{4}\.\d{4,5}(v\d+)?',ident):sys.exit('请输入 arXiv ID 或 abs 链接')
 claim('arxiv:'+ident)
 base=root/'work'
-luna=os.getenv('HJFY_MODEL','gpt-6-luna')=='gpt-6-luna'
+model=os.getenv('HJFY_MODEL','gpt-6-luna')
+suffix='-luna' if model=='gpt-6-luna' else os.getenv('HJFY_MODEL_SUFFIX','')
+if not re.fullmatch(r'(-[a-zA-Z0-9_.-]+)?',suffix):sys.exit('Invalid model suffix')
 job=base if ident=='2512.15603v1' else base/ident
-if luna:
+if suffix:
     original=job/'paper'
-    job=base/(ident+'-luna')
+    job=base/(ident+suffix)
     if original.is_dir() and not (job/'paper').exists():
         job.mkdir(exist_ok=True,parents=True)
         import tempfile
@@ -55,7 +57,7 @@ os.environ['HJFY_ENTRY']=str(main.relative_to(job/'paper'))
 print('ENTRY',os.environ['HJFY_ENTRY'],flush=True)
 os.environ['HJFY_JOB']=str(job)
 if '--build' not in sys.argv:sp.run(command('translate'),check=True)
-name=ident+('-luna' if luna else '')
+name=ident+suffix
 (job/'zh/id').write_text(name)
 print('BUILD',flush=True);sp.run(command('build'),check=True)
 print('RESULT',root/'outputs'/f'{name}-zh.pdf',flush=True)
