@@ -116,7 +116,8 @@ async function pollDesktop(win) {
         if (typeof id!=="string" || parse(id)!==id || typeof name!=="string" ||
             !name.startsWith(id+"-") || !/^(?:-[a-zA-Z0-9_.-]+)?-zh\.pdf$/.test(name.slice(id.length)))
           throw Error("无效的 arXiv 译稿");
-        const pdf=home+"\\data\\outputs\\"+name;
+        let pdf=libraryDir()+"\\arXiv\\"+id.split("v")[0]+"\\"+name;
+        if (!await io.exists(pdf)) pdf=home+"\\data\\outputs\\"+name;
         if ((await io.read(pdf,{maxBytes:5})).join(",")!=="37,80,68,70,45") throw Error("译文 PDF 无效");
         let itemID=await processPaper(win,id,status=>report({status}),pdf);
         await report({key:Zotero.Items.get(itemID).key});
@@ -179,6 +180,9 @@ async function processPaper(win,id,status,desktopPDF=null) {
     return item.id;
   } finally { active.delete(base); }
 }
+function libraryDir() {
+  return Services.env.get("USERPROFILE")+"\\Documents\\Codex HJFY";
+}
 function add(win) {
   watchDesktop(win);
   let doc=win.document, tools=doc.getElementById("menu_ToolsPopup");
@@ -201,6 +205,17 @@ function add(win) {
     catch(e){ Zotero.logError(e); win.alert("Codex HJFY · "+id+"\n"+e.message); }
   });
   tools.appendChild(menu);
+  let library=doc.createXULElement("menuitem");
+  library.id=menuID+"-library";
+  library.setAttribute("label","Codex HJFY · 打开译文库");
+  library.addEventListener("command",async()=>{
+    try {
+      let folder=libraryDir(), file=folder+"\\译文索引.html";
+      await win.IOUtils.makeDirectory(folder,{createAncestors:true});
+      Zotero.File.pathToFile(await win.IOUtils.exists(file)?file:folder).launch();
+    } catch(e) { win.alert(e.message); }
+  });
+  tools.appendChild(library);
   addModels(win,tools).catch(e=>Zotero.logError(e));
 }
 async function startup(data) {
@@ -211,6 +226,7 @@ async function startup(data) {
 function onMainWindowLoad({window}) { add(window); }
 function onMainWindowUnload({window}) {
   window.clearInterval(inboxTimers.get(window)); inboxTimers.delete(window);
+  window.document.getElementById(menuID+"-library")?.remove();
   window.document.getElementById(menuID)?.remove(); window.document.getElementById(menuID+"-models")?.remove(); }
 function shutdown() { for (let window of Zotero.getMainWindows()) onMainWindowUnload({window}); }
 

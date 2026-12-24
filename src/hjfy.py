@@ -28,7 +28,7 @@ if suffix:
         stage=Path(tempfile.mkdtemp(dir=job))
         shutil.copytree(original,stage,dirs_exist_ok=True);stage.replace(job/'paper')
 job.mkdir(exist_ok=True,parents=True)
-(root/'outputs').mkdir(exist_ok=True)
+from translation_library import destination
 def fetch(url,target):
     sp.run(['curl.exe','--fail','--retry','3','-LsS',url,'-o',str(target)],check=True)
 with mutex('engine'):
@@ -60,5 +60,5 @@ if '--build' not in sys.argv:sp.run(command('translate'),check=True)
 name=ident+suffix
 (job/'zh/id').write_text(name)
 print('BUILD',flush=True);sp.run(command('build'),check=True)
-print('RESULT',root/'outputs'/f'{name}-zh.pdf',flush=True)
+print('RESULT',destination(f'{name}-zh.pdf'),flush=True)
 

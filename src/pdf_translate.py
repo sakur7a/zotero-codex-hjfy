@@ -170,14 +170,14 @@ for n,page in enumerate(doc,1):
             y+=lead
         sizes[k]=round(size,2)
     writer.write_text(page)
-out=root/'outputs'
-out.mkdir(exist_ok=True)
-target=out/(('Qwen-Image-Layered-1.5' if sample else path.stem+'-'+job.name[:6])+('' if model=='gpt-6-luna' else '-'+model)+'-zh.pdf')
+from translation_library import destination, refresh_index
+target=destination(('Qwen-Image-Layered-1.5' if sample else path.stem+'-'+job.name[:6])+('' if model=='gpt-6-luna' else '-'+model)+'-zh.pdf',arxiv=False)
 
 print('RENDER',flush=True)
 stage=target.with_suffix('.part.pdf')
 doc.save(stage,garbage=3,deflate=True)
 stage.replace(target)
+refresh_index()
 print('RESULT',target,flush=True)
 
 

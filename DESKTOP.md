@@ -10,10 +10,10 @@ Codex HJFY 的 Windows 桌面客户端。粘贴 arXiv 编号或链接，用本�
 
 1. 粘贴编号（如 2610.18933）、arXiv 摘要或 PDF 链接，每行一篇。按回车加入队列。
 2. 首次编译会下载并校验 HJFY 引擎。翻译会向 Codex 发送论文内容并使用个人额度，请只处理可信来源和允许提交的论文。
-3. 安装并启用 [Codex HJFY 1.2 或更高版本](./codex-hjfy.xpi)，保持 Zotero 10 运行。勾选「自动归档到 Zotero（arXiv 自动建条目）」。桌面端通过本机文件把 arXiv 编号和译稿文件名交给插件，不需要开启 Zotero 本地 HTTP API。
+3. 安装并启用 [Codex HJFY 1.3 或更高版本](./codex-hjfy.xpi)，保持 Zotero 10 运行。勾选「自动归档到 Zotero（arXiv 自动建条目）」。桌面端通过本机文件把 arXiv 编号和译稿文件名交给插件，不需要开启 Zotero 本地 HTTP API。
 4. 插件在个人文库中按 arXiv 编号匹配，保留 Connector 已保存的条目和原文。缺少条目时建立预印本，补齐原文和中文 PDF。后台归档不会切换当前阅读页。多条匹配时，请选中目标条目后重试。
 5. 已完成的历史任务可点「添加到 Zotero…」。启用自动归档时，重新输入队列里同一编号也会复用已有译稿核对附件。Zotero 未启动时，本地译稿保留，打开 Zotero 后手动重试。
 
 普通本地 PDF 和不带 arXiv 编号的链接仍走原有匹配流程，需启用 Zotero 本地 API，不会自动创建文献。
 
-沿用 `%LOCALAPPDATA%\LunaPaper` 下的设置、队列和译文。运行 `py -3.12 test_archive.py` 测试输入解析和条目匹配，不会写入真实文献库。
+译文统一保存在 [译文库](README.md#译文库)，沿用 `%LOCALAPPDATA%\LunaPaper` 下的设置、队列和缓存。运行 `py -3.12 test_archive.py` 测试输入解析和条目匹配，不会写入真实文献库。

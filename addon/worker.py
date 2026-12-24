@@ -43,7 +43,10 @@ def run():
     elif action=='zh':
         root=Path(os.environ['LOCALAPPDATA'])/'LunaPaper'/'data'
         suffix='-luna' if model=='gpt-6-luna' else '-'+model
-        path=root/'outputs'/(ident+suffix+'-zh.pdf')
+        sys.path.insert(0,str(Path(__file__).with_name('engine.pyz')))
+        from translation_library import destination,refresh_index
+        refresh_index()
+        path=destination(ident+suffix+'-zh.pdf')
         if not valid(path):
             env=dict(os.environ,HJFY_DATA=str(root),HJFY_MODEL=model,HJFY_MODEL_SUFFIX=suffix,
                      PYTHONUTF8='1',LUNA_ARCHIVE=str(Path(__file__).with_name('engine.pyz')))

@@ -89,7 +89,9 @@ issues=re.findall(r'(?m)^.*(?:Warning: (?:Reference|Citation) .+ undefined|^Miss
 if issues:print('WARN 有未解析引用、重复标签或缺字，请查看排版日志',flush=True)
 print('\n'.join(issues[:8]+[l for l in log.splitlines() if 'Output written' in l or 'Overfull' in l][:12]))
 try:
-    publish(dest/'cn.pdf',root/'outputs'/(job_id.read_text().strip()+'-zh.pdf' if job_id.exists() else '2512.15603v1-zh.pdf'))
+    from translation_library import destination, refresh_index
+    publish(dest/'cn.pdf',destination(job_id.read_text().strip()+'-zh.pdf' if job_id.exists() else '2512.15603v1-zh.pdf'))
+    refresh_index()
 except PermissionError:
     raise SystemExit('DETAIL 无法写入 PDF，请关闭占用译稿的窗口后重试。')
 

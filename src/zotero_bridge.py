@@ -5,13 +5,14 @@ from pathlib import Path
 import re
 import time
 import uuid
+from translation_library import LIBRARY
 from jobfiles import write, mutex
 
 def archive_arxiv(ident, translated, progress=lambda text: None):
     home=Path(os.environ['LOCALAPPDATA'])/'LunaPaper'
     pdf=Path(translated).resolve(strict=True)
     if (not re.fullmatch(r'[0-9]{4}\.[0-9]{4,5}(?:v[1-9][0-9]*)?',ident)
-        or pdf.parent!=(home/'data/outputs').resolve()
+        or pdf.parent not in ((home/'data/outputs').resolve(),(LIBRARY/'arXiv'/ident.split('v')[0]).resolve())
         or not re.fullmatch(re.escape(ident)+r'(?:-[a-zA-Z0-9_.-]+)?-zh\.pdf',pdf.name)):
         raise ValueError('译文文件名或目录与 arXiv 编号不匹配')
     with pdf.open('rb') as f:

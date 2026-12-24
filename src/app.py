@@ -11,6 +11,7 @@ PREF=HOME/'settings.json'
 try:cfg=json.loads(PREF.read_text('utf8'))
 except (ValueError,OSError):cfg={}
 
+from translation_library import LIBRARY, resolve_old, refresh_index, rebuild
 from paperqueue import Paper,Scheduler,parse
 from jobfiles import mutex,write
 from queue import SimpleQueue
@@ -49,10 +50,13 @@ def store():
     if not PREF.exists() or PREF.read_text('utf8')!=json.dumps(cfg,ensure_ascii=False):write(PREF,json.dumps(cfg,ensure_ascii=False))
     write(HISTORY,json.dumps([t.record() for t in jobs.items],ensure_ascii=False))
 def restore():
+    refresh_index()
+    if cfg.get('path'):cfg['path']=resolve_old(cfg['path'])
     if HISTORY.exists():
         try:
             for rec in json.loads(HISTORY.read_text('utf8')):
                 t=Paper(**rec)
+                t.path=resolve_old(t.path)
                 if t.state in ('等待中','运行中'):t.state='已暂停';t.detail='点击继续恢复'
                 if t.state=='已完成' and not Path(t.path).is_file():t.state='失败';t.detail='译稿已移动或删除'
                 if t.detail.startswith('正在') and t.state=='已完成':t.detail='译稿已保存'
@@ -117,7 +121,9 @@ def pick():
         if entry.get('1.0','end-1c').strip():entry.insert('end','\n')
         entry.insert('end','\n'.join(files))
 def folder():
-    d=ROOT/'outputs';d.mkdir(exist_ok=True,parents=True);os.startfile(d)
+    LIBRARY.mkdir(exist_ok=True,parents=True);os.startfile(LIBRARY)
+def browse():
+    async_do(rebuild,os.startfile,lambda msg:messagebox.showerror('译文库',msg,parent=win))
 def view(attr):
     t=selected()
     if not t or not getattr(t,attr):return
@@ -289,7 +295,8 @@ if __name__=='__main__':
     tk.Label(row,text='并行篇数  ',**label).pack(side='right')
     row=tk.Frame(box,bg=BG);row.pack(fill='x',pady=(0,5))
     tk.Label(row,textvariable=counts,bg=BG,fg=GREEN,font=font).pack(side='left')
-    tk.Button(row,text='输出目录',command=folder,relief='flat',cursor='hand2',bd=0,bg=BG,fg=GREEN,font=font).pack(side='right')
+    tk.Button(row,text='打开文件夹',command=folder,relief='flat',cursor='hand2',bd=0,bg=BG,fg=GREEN,font=font).pack(side='right')
+    tk.Button(row,text='译文库',command=browse,relief='flat',cursor='hand2',bd=0,bg=BG,fg=GREEN,font=font).pack(side='right')
     style=ttk.Style();style.theme_use('clam')
     style.configure('Treeview',font=font,rowheight=round(32*scale),background='white',foreground=INK,fieldbackground='white',borderwidth=0)
     style.configure('Treeview.Heading',font=font,background='#E9EFEC',foreground=INK,relief='flat',padding=5)
