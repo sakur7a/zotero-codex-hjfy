@@ -2,9 +2,6 @@
 
 import json
 import math
-import os
-import ctypes
-import winreg
 import re
 import tkinter as tk
 from functools import lru_cache
@@ -13,92 +10,14 @@ from tkinter import font as tkfont, ttk
 from zipfile import ZipFile
 
 
-def system_dark():
-    mode = os.environ.get("HJFY_THEME")
-    if mode in ("dark", "light"):
-        return mode == "dark"
-    try:
-        with winreg.OpenKey(
-            winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
-        ) as key:
-            return winreg.QueryValueEx(key, "AppsUseLightTheme")[0] == 0
-    except OSError:
-        return False
-
-
-DARK = system_dark()
-BG, PAPER, INK, TEXT, MUTED, LINE, FAINT, BLUE, TINT, RED = (
-    (
-        "#161C27",
-        "#202836",
-        "#EDF2FF",
-        "#D5DEEE",
-        "#A3B1C9",
-        "#374257",
-        "#303C50",
-        "#9CBBFF",
-        "#253857",
-        "#FF9393",
-    )
-    if DARK
-    else (
-        "#F5F7FB",
-        "#FFFFFF",
-        "#18243A",
-        "#40506A",
-        "#63738D",
-        "#DEE4EE",
-        "#EBEFF6",
-        "#2956D9",
-        "#EDF3FF",
-        "#B23939",
-    )
-)
-ACCENT = "#3865E6" if DARK else BLUE
-WHITE = "#FFFFFF"
-OK = ("#69E0B5", "#193F3A") if DARK else ("#0D795F", "#E0F5ED")
-BUSY = ("#ABCAFF", "#304775") if DARK else ("#2457CB", "#E1EBFF")
-ERROR = ("#FFABA6", "#542E3A") if DARK else ("#BE393B", "#FCE9E9")
-WARN = ("#F8CD85", "#4C3D2E") if DARK else ("#89521C", "#FFF2D9")
-
-
-def theme_caption(window):
-    if DARK:
-        try:
-            window.update_idletasks()
-            hwnd = ctypes.windll.user32.GetParent(window.winfo_id())
-            ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(ctypes.c_int(1)), 4)
-        except (AttributeError, OSError):
-            pass
-
-
-ICONS = dict(
-    library="\ue8f1",
-    folder="\ue8b7",
-    paste="\ue77f",
-    pdf="\ue8a5",
-    add="\ue710",
-    model="\ue950",
-    arrow="\ue8a7",
-    down="\ue70d",
-    log="\ue8a5",
-    stats="\ue9d2",
-    trash="\ue74d",
-    retry="\ue72c",
-    stop="\ue711",
-    attach="\ue723",
-    info="\ue946",
-    file="\ue8a5",
-    open="\ue8a7",
-    check="\ue73e",
-    stack="\ue81e",
-    copy="\ue8c8",
-    search="\ue721",
-    play="\ue768",
-    empty="\ue8b7",
-    right="\ue76c",
-    close="\ue711",
-)
+BG = PAPER = "#FFFFFF"
+INK = "#191919"
+TEXT = "#494949"
+MUTED = "#707070"
+LINE = "#DFDFDF"
+FAINT = "#EEEEEE"
+TINT = "#F6F6F6"
+RED = "#AE3932"
 
 
 def row_group(t):
@@ -166,9 +85,6 @@ class Theme:
     def __init__(self, root):
         self.root = root
         self.scale = root.winfo_fpixels("1i") / 96
-        self.icons = (
-            "Segoe Fluent Icons" if "Segoe Fluent Icons" in tkfont.families() else "Segoe MDL2 Assets"
-        )
         self.font = lru_cache(40)(self._font)
         self.shape = lru_cache(64)(self._shape)
         self.logo = {}
@@ -201,7 +117,7 @@ class Theme:
             relief="flat",
             padding=self.p(7),
         )
-        style.map("Treeview", background=[("selected", TINT)], foreground=[("selected", BLUE)])
+        style.map("Treeview", background=[("selected", TINT)], foreground=[("selected", INK)])
         style.configure(
             "Vertical.TScrollbar",
             background=LINE,
@@ -245,13 +161,10 @@ class Theme:
 
 
 class Action(tk.Canvas):
-    def __init__(
-        self, parent, theme, text, cmd, *, icon="", kind="plain", height=34, width=None, size=13
-    ):
-        self.ui, self.title, self.cmd, self.icon, self.kind = theme, text, cmd, icon, kind
+    def __init__(self, parent, theme, text, cmd, *, kind="plain", height=34, width=None, size=13):
+        self.ui, self.title, self.cmd, self.kind = theme, text, cmd, kind
         self.hover = self.pressed = self.disabled = self.active = False
         self.font = theme.font(size, kind == "primary")
-        self.iconfont = theme.font(15, False, theme.icons)
         self.fixed = width
         p = theme.p
         super().__init__(
@@ -277,14 +190,10 @@ class Action(tk.Canvas):
     def needed(self):
         if self.fixed:
             return self.ui.p(self.fixed)
-        return self.font.measure(self.title) + self.ui.p(
-            (25 if self.icon else 0) + (32 if self.kind == "primary" else 22)
-        )
+        return self.font.measure(self.title) + self.ui.p(32 if self.kind == "primary" else 22)
 
-    def update_label(self, text, *, disabled=False, active=False, icon=None):
+    def update_label(self, text, *, disabled=False, active=False):
         self.title, self.disabled, self.active = text, disabled, active
-        if icon is not None:
-            self.icon = icon
         self.configure(
             cursor="arrow" if disabled else "hand2", width=self.needed(), takefocus=int(not disabled)
         )
@@ -317,32 +226,29 @@ class Action(tk.Canvas):
         outer = self["bg"]
         bg, fg, edge = outer, TEXT, None
         if self.kind == "primary":
-            bg, fg = ("#1A3CA7" if self.pressed else "#2049BF" if self.hover else ACCENT), WHITE
+            bg, fg = ("#000000" if self.pressed else "#373737" if self.hover else INK), PAPER
         elif self.active:
-            bg, fg = BUSY[1], BUSY[0]
+            fg = INK
         elif self.hover or self.pressed:
-            bg, fg = (ERROR[1], RED) if self.kind == "danger" else (TINT, BLUE)
+            bg, fg = (TINT, RED) if self.kind == "danger" else (TINT, INK)
         elif self.kind == "line":
             bg, edge = PAPER, LINE
         if self.disabled:
             bg, fg = FAINT, MUTED
         if self.focus_get() == self:
-            edge = "#86AAFF" if self.kind == "primary" else BLUE
+            edge = "#999999"
         self.delete("all")
-        self.image = self.ui.shape(w, h, p(8), outer, bg, edge)
+        self.image = self.ui.shape(w, h, p(6), outer, bg, edge)
         self.create_image(0, 0, image=self.image, anchor="nw")
-        space = p(23) if self.icon else 0
-        x = (w - self.font.measure(self.title) - space) // 2
-        y = h // 2
-        if self.icon:
-            self.create_text(x + p(8), y, text=ICONS[self.icon], font=self.iconfont, fill=fg)
-        self.create_text(x + space, y, anchor="w", text=self.title, font=self.font, fill=fg)
+        if self.active:
+            self.create_line(p(10), h - p(2), w - p(10), h - p(2), fill=INK, width=p(2))
+        self.create_text(w // 2, h // 2, text=self.title, font=self.font, fill=fg)
 
 
 class Choice(Action):
     def __init__(self, parent, theme, variable, choices, on_change, width, suffix=""):
         self.var, self.choices, self.on_change, self.suffix = variable, choices, on_change, suffix
-        super().__init__(parent, theme, "", self.open, kind="line", width=width, height=33)
+        super().__init__(parent, theme, "", self.open, kind="plain", width=width, height=30)
         self.bind("<Down>", self.invoke)
         self.bind("<Alt-Down>", self.invoke)
         variable.trace_add("write", lambda *_: self.paint())
@@ -355,8 +261,9 @@ class Choice(Action):
         p = self.ui.p
         name = self.ui.fit(str(self.var.get()) + self.suffix, w - p(34), self.font)
         self.create_text(p(11), h // 2, text=name, anchor="w", font=self.font, fill=INK)
-        self.create_text(
-            w - p(15), h // 2, text=ICONS["down"], font=self.ui.font(10, False, self.ui.icons), fill=TEXT
+        x, y = w - p(14), h // 2
+        self.create_line(
+            x - p(4), y - p(2), x, y + p(2), x + p(4), y - p(2), fill=MUTED, width=max(1, p(1))
         )
 
     def choose(self, name):
@@ -396,20 +303,20 @@ class Switch(Action):
         self.delete("all")
         p = self.ui.p
         on = self.variable.get()
-        tint = ACCENT if on else MUTED
+        tint = INK if on else "#BDBDBD"
         w, h = p(33), p(19)
         y = self.winfo_height() // 2
         self.image = self.ui.shape(w, h, h // 2, self["bg"], tint)
         self.create_image(p(6), y - h // 2, image=self.image, anchor="nw")
         r = p(7)
         x = p(29 if on else 15)
-        self.knob = self.ui.shape(2 * r, 2 * r, r, tint, WHITE)
+        self.knob = self.ui.shape(2 * r, 2 * r, r, tint, PAPER)
         self.create_image(x - r, y - r, image=self.knob, anchor="nw")
         self.create_text(
-            p(49), y, anchor="w", text=self.title, font=self.font, fill=BLUE if self.hover else TEXT
+            p(49), y, anchor="w", text=self.title, font=self.font, fill=INK if self.hover else TEXT
         )
         if self.focus_get() == self:
-            self.create_rectangle(1, 1, self.winfo_width() - 2, 2 * y - 1, outline=BLUE, dash=(2, 2))
+            self.create_rectangle(1, 1, self.winfo_width() - 2, 2 * y - 1, outline=INK, dash=(2, 2))
 
 
 class QueueView(tk.Canvas):
@@ -425,7 +332,7 @@ class QueueView(tk.Canvas):
         self.action_x = 0
         self.key = self.hot = None
         self.offset = 0
-        self.row_h = theme.p(70)
+        self.row_h = theme.p(66)
         self.bar = ttk.Scrollbar(parent, orient="vertical", command=self.scroll)
         self.bind("<Configure>", self.draw)
         self.bind(
@@ -534,45 +441,38 @@ class QueueView(tk.Canvas):
             width -= p(14)
         else:
             self.bar.place_forget()
-        self.action_x = width - p(84)
+        self.action_x = width - p(67)
         if not n:
             y = h // 2
             self.create_text(
-                width // 2, y - p(21), text=ICONS["empty"], fill="#8DA4CA", font=f(30, False, ui.icons)
-            )
-            self.create_text(
                 width // 2,
-                y + p(16),
+                y,
                 text="暂无翻译任务" if not self.filtered else "没有符合筛选条件的任务",
                 fill=MUTED,
                 font=f(14),
             )
             return
-        state_x = max(round(width * 0.475), min(round(width * 0.565), width - p(347)))
-        detail_x = state_x + p(101)
+        state_x = max(round(width * 0.475), min(round(width * 0.565), width - p(335)))
+        detail_x = state_x + p(83)
         for i in range(self.offset, min(n, self.offset + self.capacity() + 1)):
             t = self.rows[i]
             selected = t.uid == self.key
             y = (i - self.offset) * self.row_h
             mid = y + self.row_h // 2
-            bg = TINT if selected else ("#263248" if DARK else "#F7F9FE") if self.hot == i else PAPER
+            bg = TINT if selected else "#FAFAFA" if self.hot == i else PAPER
             self.create_rectangle(0, y, width, y + self.row_h, fill=bg, outline="")
             if selected:
-                self.create_rectangle(0, y, p(3), y + self.row_h, fill=BLUE, outline="")
+                self.create_rectangle(0, y, p(2), y + self.row_h, fill=INK, outline="")
             if i != self.offset:
                 self.create_line(0, y, width, y, fill=FAINT)
             if selected and self.focus_get() == self:
-                self.create_rectangle(1, y + 1, width - 1, y + self.row_h - 1, outline="#9EBAFF")
+                self.create_rectangle(1, y + 1, width - 1, y + self.row_h - 1, outline="#B5B5B5")
             title = self.names.get(Path(t.path).name) if t.path else None
-            name = title or ("arXiv  " + t.name if t.route == "arXiv" else t.name)
-            meta = (
-                "arXiv  ·  " + t.name
-                if title and t.route == "arXiv"
-                else (t.name if title else ("预印本" if t.route == "arXiv" else "PDF 文档"))
-            )
-            if not title and t.route == "arXiv":
-                name = t.name
-                meta = "arXiv 论文"
+            name = title or t.name
+            if t.route == "arXiv":
+                meta = "arXiv  ·  " + t.name if title else "arXiv 论文"
+            else:
+                meta = t.name if title else "PDF 文档"
             if t.path and t.route == "arXiv":
                 slug = Path(t.path).stem.removeprefix(t.source + "-").removesuffix("-zh")
                 if slug == "luna":
@@ -580,24 +480,10 @@ class QueueView(tk.Canvas):
                 if slug.startswith("gpt-"):
                     meta += "    ·    " + slug
             state, detail = describe(t)
-            fg, shade = {
-                "已完成": OK,
-                "运行中": BUSY,
-                "失败": ERROR,
-                "待归档": WARN,
-                "归档中": BUSY,
-                "已暂停": WARN,
-            }.get(state, (TEXT, FAINT))
-            icon_bg = (
-                ("#324A71" if selected else "#2A3851")
-                if DARK
-                else ("#DBE7FF" if selected else "#EFF3FC")
-            )
-            self.badge(p(18), mid, p(34), p(38), p(7), bg, icon_bg)
-            self.create_text(p(35), mid, text=ICONS["file"], fill=BLUE, font=f(18, False, ui.icons))
-            left = p(65)
+            fg = RED if state in ("失败", "待归档") else TEXT
+            left = p(15)
             for s, font, y0, color in [
-                (name, f(14, True), mid - p(11), INK),
+                (name, f(14), mid - p(11), INK),
                 (meta, f(12), mid + p(12), MUTED),
             ]:
                 self.create_text(
@@ -608,10 +494,7 @@ class QueueView(tk.Canvas):
                     font=font,
                     fill=color,
                 )
-            badge_width = f(12).measure(state) + p(31)
-            self.badge(state_x, mid, badge_width, p(24), p(12), bg, shade)
-            self.badge(state_x + p(10), mid, p(6), p(6), p(3), shade, fg)
-            self.create_text(state_x + p(21), mid, text=state, font=f(12), fill=fg, anchor="w")
+            self.create_text(state_x, mid, text=state, font=f(13), fill=fg, anchor="w")
             room = self.action_x - detail_x - p(5)
             secondary = t.usage.split(" · ")[0].split("（")[0].replace("全新翻译预计", "预计")
             if " · " in t.usage and t.usage.endswith(" 秒"):
@@ -636,11 +519,9 @@ class QueueView(tk.Canvas):
             fraction = re.search(r"(\d+)\s*/\s*(\d+)", detail)
             if state == "运行中" and fraction and int(fraction[2]):
                 done = min(1, int(fraction[1]) / int(fraction[2]))
-                self.badge(state_x, mid + p(20), p(66), p(3), p(1), bg, LINE)
+                self.badge(state_x, mid + p(15), p(48), p(3), p(1), bg, LINE)
                 if done:
-                    self.badge(
-                        state_x, mid + p(20), max(p(3), round(p(66) * done)), p(3), p(1), bg, BLUE
-                    )
+                    self.badge(state_x, mid + p(15), max(p(3), round(p(48) * done)), p(3), p(1), bg, INK)
             action = {
                 "已完成": "打开",
                 "待归档": "打开",
@@ -649,12 +530,9 @@ class QueueView(tk.Canvas):
                 "已取消": "继续",
             }.get(state)
             if action:
-                self.create_text(width - p(40), mid, anchor="e", text=action, font=f(13), fill=BLUE)
-                self.create_text(
-                    width - p(27), mid, text=ICONS["right"], font=f(10, False, ui.icons), fill=BLUE
-                )
+                self.create_text(width - p(16), mid, anchor="e", text=action, font=f(13), fill=INK)
             elif t.usage and not t.archiving:
-                self.create_text(width - p(25), mid, anchor="e", text="用量", font=f(13), fill=BLUE)
+                self.create_text(width - p(16), mid, anchor="e", text="用量", font=f(13), fill=INK)
 
 
 def usage_dialog(parent, ui, task):
@@ -703,9 +581,9 @@ def usage_dialog(parent, ui, task):
     text(body, head, 12, MUTED).pack(anchor="w", pady=(p(4), p(16)))
     msg = info.get("summary") or task.usage or "暂无统计"
     if rows or info.get("status") == "complete":
-        summary = tk.Frame(body, bg=TINT, padx=p(15), pady=p(12))
+        summary = tk.Frame(body, bg=PAPER, pady=p(6))
         summary.pack(fill="x")
-        text(summary, total(counts.get("total_tokens")) + " token", 22, BLUE, True).pack(anchor="w")
+        text(summary, total(counts.get("total_tokens")) + " token", 22, INK, True).pack(anchor="w")
         text(
             summary, "扣除缓存后 " + total(counts.get("uncached_plus_output")) + " token", 12, TEXT
         ).pack(anchor="w")
@@ -752,13 +630,12 @@ def usage_dialog(parent, ui, task):
             MUTED,
         ).pack(anchor="w", pady=(p(9), 0))
     else:
-        text(body, msg, 14, BLUE).pack(anchor="w")
+        text(body, msg, 14, INK).pack(anchor="w")
     Action(body, ui, "关闭", dlg.destroy, kind="line", width=80).pack(anchor="e", pady=(p(14), 0))
     dlg.update_idletasks()
     x = parent.winfo_rootx() + (parent.winfo_width() - dlg.winfo_reqwidth()) // 2
     y = parent.winfo_rooty() + (parent.winfo_height() - dlg.winfo_reqheight()) // 2
     dlg.geometry(f"+{max(0,x)}+{max(0,y)}")
-    theme_caption(dlg)
     dlg.grab_set()
     dlg.focus_set()
     return dlg

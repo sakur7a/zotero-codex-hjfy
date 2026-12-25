@@ -118,14 +118,14 @@ def rebuild():
             source=(f'<a class="link" href="https://arxiv.org/abs/{ident}" aria-label="打开 arXiv {ident}">'
                     f'{ident} <svg><use href="#open"/></svg></a>') if match else ident
             base=match[1] if match else ''
-            row=(f'<tr><td><div class="file"><svg aria-hidden="true"><use href="#paper"/></svg><div>'
+            row=(f'<tr><td><div class="file"><div>'
                  f'<a href="{href}" class="title" data-base="{base}" data-model="{escape(model)}">{escape(text)}</a>'
                  f'<small>{escape(pdf.name)}</small></div></div></td><td>{source}</td>'
                  f'<td>{escape(version)}</td><td><time>{date}</time></td></tr>')
             rows.append((stat.st_mtime_ns,row))
         body=''.join(r for _,r in sorted(rows,reverse=True))
         write(cache,json.dumps(titles,ensure_ascii=False))
-        template=read_resource('library.html').replace('<!--logo-->',read_resource('mark.svg'))
+        template=read_resource('library.html')
         write(LIBRARY/INDEX,template.replace('<!--count-->',str(len(rows))).replace('<!--ids-->',str(len(ids))).replace('<!--rows-->',body))
     return LIBRARY/INDEX
 

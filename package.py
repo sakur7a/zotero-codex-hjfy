@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parent
 engine = BytesIO()
 with ZipFile(engine, "w", ZIP_DEFLATED) as z:
 
-    for name in ("ai_terms.tsv", "verbatim.tsv", "library.html", "mark.svg"):
+    for name in ("ai_terms.tsv", "verbatim.tsv", "library.html"):
         z.write(root / "src" / name, name)
     for f in sorted((root / "src").glob("*.py")):
         if f.stem not in ("app", "desktop_ui", "paperqueue", "zotero_local", "zotero_bridge"):

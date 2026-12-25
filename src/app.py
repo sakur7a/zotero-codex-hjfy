@@ -13,13 +13,10 @@ from desktop_ui import (
     QueueView,
     usage_dialog,
     cached_titles,
-    theme_caption,
-    DARK,
     row_group,
     BG,
     PAPER,
     INK,
-    BLUE,
     MUTED,
     LINE,
     TEXT,
@@ -155,13 +152,7 @@ def controls(*_):
         return
     remove.pack(side="left", padx=p(3))
     if t.state == "已完成":
-        openbtn.pack(side="right")
-        add.pack(side="right", padx=p(9))
-    else:
-        retry.update_label(
-            "重试" if t.state == "失败" else "继续翻译", icon="retry" if t.state == "失败" else "play"
-        )
-        retry.pack(side="right")
+        add.pack(side="right")
 
 
 def set_filter(name):
@@ -409,9 +400,9 @@ def picker(z, items, t):
         relief="flat",
         bg=PAPER,
         fg=INK,
-        insertbackground=BLUE,
+        insertbackground=INK,
         highlightbackground=LINE,
-        highlightcolor=BLUE,
+        highlightcolor=INK,
         highlightthickness=1,
         bd=2,
     )
@@ -471,7 +462,6 @@ def picker(z, items, t):
     btn(top, "搜索", search).pack(side="right", padx=(8, 0))
     btn(body, "添加中文 PDF", submit, True).pack(anchor="e")
     populate(items)
-    theme_caption(dlg)
     query.focus_set()
 
 
@@ -492,17 +482,17 @@ def input_key(event):
     return enqueue()
 
 
-def adapt(event):
-    global compact
-    if event.widget is not win or compact == (event.height < p(622)):
+def fit_input(*_):
+    # Let wrapped URLs and multi-paper input grow without moving the controls off-screen.
+    if entry.winfo_width() <= 1:
         return
-    compact = not compact
-    panel.configure(height=p(103 if compact else 142))
-    entry.place_configure(height=p(27 if compact else 72))
-    main.configure(pady=p(12 if compact else 20))
-    options.pack_configure(pady=(p(8), p(10 if compact else 20)))
-    table.row_h = p(58 if compact else 70)
-    table.draw()
+    lines = entry.count("1.0", "end-1c", "displaylines")
+    height = p(46) + min(3, lines[0] if lines else 0) * f(14).metrics("linespace")
+    if int(panel.cget("height")) != height:
+        panel.configure(height=height)
+        if height == p(46):
+            entry_scroll.place_forget()
+        entry.after_idle(lambda: entry.see("insert"))
 
 
 def draw_composer(*_):
@@ -511,7 +501,7 @@ def draw_composer(*_):
         return
     panel.delete("shell")
     # Keep only the current input background while resizing large windows.
-    panel.stamp = ui._shape(w, h, p(13), BG, PAPER, "#84A6FF" if win.focus_get() == entry else LINE)
+    panel.stamp = ui._shape(w, h, p(7), BG, PAPER, "#858585" if win.focus_get() == entry else LINE)
     panel.create_image(0, 0, image=panel.stamp, anchor="nw", tags="shell")
     panel.tag_lower("shell")
 
@@ -520,8 +510,9 @@ def update_placeholder(*_):
     if entry.get("1.0", "end-1c"):
         hint.place_forget()
     else:
-        hint.place(x=p(6), y=0)
+        hint.place(x=p(4), y=0)
     entry.edit_modified(False)
+    fit_input()
 
 
 def select_model():
@@ -573,8 +564,8 @@ if __name__ == "__main__":
     label = dict(font=font, bg=BG, fg=TEXT)
     win.configure(bg=BG)
     win.protocol("WM_DELETE_WINDOW", close)
-    win.minsize(p(700), p(526))
-    win.geometry(f"{p(942)}x{min(p(699),win.winfo_screenheight()-p(92))}")
+    win.minsize(p(675), p(460))
+    win.geometry(f"{p(896)}x{min(p(560),win.winfo_screenheight()-p(92))}")
     auto = tk.BooleanVar(value=cfg.get("auto", False))
     limit = tk.IntVar(value=max(1, min(6, cfg.get("limit", 3))))
     status = tk.StringVar()
@@ -587,20 +578,20 @@ if __name__ == "__main__":
 
     header = tk.Frame(win, bg=PAPER, padx=p(25), pady=p(15))
     header.pack(fill="x")
-    logo = ui.logo[min((32, 40, 48, 64), key=lambda k: abs(k - p(36)))]
-    tk.Label(header, image=logo, bd=0, bg=PAPER).pack(side="left")
-    tk.Label(
-        header, text="Codex HJFY", font=f(22, False, "Segoe UI Variable Display Semib"), bg=PAPER, fg=INK
-    ).pack(side="left", padx=p(9))
-    Action(header, ui, "打开文件夹", folder, icon="folder").pack(side="right")
-    tk.Frame(header, bg=LINE, width=1, height=p(16)).pack(side="right", padx=p(8))
-    Action(header, ui, "译文库", browse, icon="library").pack(side="right")
-    tk.Frame(win, bg=LINE, height=1).pack(fill="x")
-    main = tk.Frame(win, bg=BG, padx=p(25), pady=p(20))
+    tk.Label(header, text="Codex HJFY", font=f(21, False, "Segoe UI Semibold"), bg=PAPER, fg=INK).pack(
+        side="left"
+    )
+    Action(header, ui, "打开文件夹", folder).pack(side="right")
+    Action(header, ui, "译文库", browse).pack(side="right", padx=p(4))
+    main = tk.Frame(win, bg=PAPER, padx=p(26), pady=p(7))
     main.pack(fill="both", expand=True)
 
-    panel = tk.Canvas(main, bg=BG, width=1, height=p(142), bd=0, highlightthickness=0)
-    panel.pack(fill="x")
+    composer = tk.Frame(main, bg=PAPER)
+    composer.pack(fill="x")
+    go = Action(composer, ui, "加入队列", enqueue, kind="primary", height=46, size=14)
+    go.pack(side="right", anchor="s", padx=(p(10), 0))
+    panel = tk.Canvas(composer, bg=PAPER, width=1, height=p(46), bd=0, highlightthickness=0)
+    panel.pack(side="left", fill="x", expand=True)
     panel.bind("<Configure>", draw_composer)
     entry = tk.Text(
         panel,
@@ -608,23 +599,25 @@ if __name__ == "__main__":
         fg=INK,
         bd=0,
         highlightthickness=0,
-        font=f(15),
-        insertbackground=BLUE,
-        selectbackground="#344D7B" if DARK else "#C5D8FF",
+        font=f(14),
+        padx=0,
+        pady=0,
+        insertbackground=INK,
+        selectbackground="#DEDEDE",
         selectforeground=INK,
         wrap="word",
         undo=True,
-        spacing3=p(3),
     )
-    entry.place(x=p(17), y=p(15), relwidth=1, width=-p(34), height=p(72))
+    entry.place(x=p(13), y=p(12), relwidth=1, relheight=1, width=-p(175), height=-p(24))
+    entry.bind("<Configure>", fit_input)
     entry.bind("<Return>", input_key)
     entry.bind("<Tab>", focus_next)
     entry.bind("<FocusIn>", draw_composer)
     entry.bind("<FocusOut>", draw_composer)
     hint = tk.Label(
         entry,
-        text="输入 arXiv 编号、论文链接或 PDF 路径，每行一篇",
-        font=f(15),
+        text="输入 arXiv 编号或链接，每行一篇",
+        font=f(14),
         bg=PAPER,
         fg=MUTED,
         cursor="xterm",
@@ -636,14 +629,12 @@ if __name__ == "__main__":
     update_placeholder()
     entry.focus_set()
     toolbar = tk.Frame(panel, bg=PAPER)
-    toolbar.place(x=p(10), rely=1, y=-p(53), relwidth=1, width=-p(24), height=p(39))
-    Action(toolbar, ui, "粘贴", clip, icon="paste").pack(side="left")
-    Action(toolbar, ui, "选择 PDF", pick, icon="pdf").pack(side="left", padx=p(3))
-    go = Action(toolbar, ui, "加入队列", enqueue, icon="add", kind="primary", height=38, size=14)
-    go.pack(side="right")
+    toolbar.place(relx=1, x=-p(6), rely=1, y=-p(6), anchor="se")
+    Action(toolbar, ui, "粘贴", clip).pack(side="left")
+    Action(toolbar, ui, "选择 PDF", pick).pack(side="left")
 
     def scroll_entry(first, last):
-        if float(first) <= 0 and float(last) >= 1:
+        if int(panel.cget("height")) <= p(46) or (float(first) <= 0 and float(last) >= 1):
             entry_scroll.place_forget()
         else:
             entry_scroll.set(first, last)
@@ -652,13 +643,12 @@ if __name__ == "__main__":
 
     entry_scroll = ttk.Scrollbar(panel, orient="vertical", command=entry.yview)
     entry.configure(yscrollcommand=scroll_entry)
-    entry.place_configure(width=-p(47))
     options = tk.Frame(main, bg=BG)
-    options.pack(fill="x", pady=(p(11), p(20)))
-    tk.Label(options, text="翻译模型", **label).pack(side="left", padx=(0, p(7)))
-    selector = Choice(options, ui, model, choices, select_model, 170)
+    options.pack(fill="x", pady=(p(9), p(24)))
+    tk.Label(options, text="模型", **label).pack(side="left", padx=(0, p(7)))
+    selector = Choice(options, ui, model, choices, select_model, 155)
     selector.pack(side="left")
-    tk.Label(options, text="Low", font=f(12, True, "Segoe UI"), fg=MUTED, bg=BG).pack(
+    tk.Label(options, text="Low", font=f(12, False, "Segoe UI"), fg=MUTED, bg=BG).pack(
         side="left", padx=(p(7), p(18))
     )
     tk.Label(options, text="并行", **label).pack(side="left", padx=(0, p(6)))
@@ -673,35 +663,31 @@ if __name__ == "__main__":
     filters = {}
     strip = tk.Frame(main, bg=BG)
     strip.pack(fill="x", pady=(0, p(10)))
-    tk.Label(strip, text="翻译队列", font=f(17, True), bg=BG, fg=INK).pack(side="left")
+    tk.Label(strip, text="翻译队列", font=f(16, True), bg=BG, fg=INK).pack(side="left")
     for name in reversed(("全部", "进行中", "已完成", "待处理")):
         tab = Action(strip, ui, name, lambda n=name: set_filter(n), height=30, size=13)
         tab.pack(side="right", padx=(p(2), 0))
         filters[name] = tab
 
-    outline = tk.Frame(main, bg=LINE, bd=0, padx=1, pady=1)
+    outline = tk.Frame(main, bg=LINE, bd=0, padx=0, pady=0)
     outline.pack(fill="both", expand=True)
     queue = tk.Frame(outline, bg=PAPER)
-    queue.pack(fill="both", expand=True)
+    queue.pack(fill="both", expand=True, pady=(1, 0))
     listframe = tk.Frame(queue, bg=PAPER)
     listframe.pack(fill="both", expand=True)
     table = QueueView(listframe, ui, controls, primary_action)
     table.pack(fill="both", expand=True)
     footer = tk.Frame(queue, bg=PAPER)
     tk.Frame(footer, bg=LINE, height=1).pack(fill="x")
-    tools = tk.Frame(footer, bg=PAPER, padx=p(12), pady=p(13))
+    tools = tk.Frame(footer, bg=PAPER, pady=p(10))
     tools.pack(fill="x")
-    logs = Action(tools, ui, "日志", lambda: view("log"), icon="log")
-    details = Action(tools, ui, "详情", show_details, icon="info")
-    usagebtn = Action(tools, ui, "用量", show_usage, icon="stats")
-    remove = Action(tools, ui, "移除记录", drop, icon="trash", kind="danger")
-    openbtn = Action(tools, ui, "打开 PDF", lambda: view("path"), kind="primary", icon="open", height=36)
-    add = Action(
-        tools, ui, "添加到 Zotero", lambda: archive(selected()), kind="line", icon="attach", height=36
-    )
-    stop = Action(tools, ui, "取消", lambda: jobs.stop(selected()), icon="stop", kind="line")
-    retry = Action(tools, ui, "重试", primary_action, kind="primary", icon="retry", height=36)
-    actions = [logs, details, usagebtn, remove, openbtn, add, stop, retry]
+    logs = Action(tools, ui, "日志", lambda: view("log"))
+    details = Action(tools, ui, "详情", show_details)
+    usagebtn = Action(tools, ui, "用量", show_usage)
+    remove = Action(tools, ui, "移除记录", drop, kind="danger")
+    add = Action(tools, ui, "添加到 Zotero", lambda: archive(selected()), kind="line")
+    stop = Action(tools, ui, "取消", lambda: jobs.stop(selected()), kind="line")
+    actions = [logs, details, usagebtn, remove, add, stop]
     clear_status = None
     feedback = tk.Label(
         win, textvariable=status, bg=INK, fg=PAPER, font=f(13), padx=p(13), pady=p(8), wraplength=p(485)
@@ -711,8 +697,5 @@ if __name__ == "__main__":
     restore()
     titles = cached_titles(HOME)
     refresh()
-    compact = False
-    win.bind("<Configure>", adapt, add="+")
-    theme_caption(win)
     win.after(100, tick)
     win.mainloop()

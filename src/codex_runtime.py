@@ -169,7 +169,7 @@ def native_models():
             send(
                 id=1,
                 method="initialize",
-                params={"clientInfo": {"name": "codex_hjfy", "version": "1.8.1"}},
+                params={"clientInfo": {"name": "codex_hjfy", "version": "1.8.2"}},
             )
             choices = []
             for line in proc.stdout:

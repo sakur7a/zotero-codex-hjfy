@@ -261,39 +261,36 @@ function paperDialog(win,title,subtitle) {
   dlg.setAttribute("aria-labelledby",dlg.id+"-title");
   make("style",dlg,`
     #codex-hjfy-import-dialog {
-      --paper:#fff; --ink:#18243a; --soft:#5a6981; --edge:#d4ddec; --tint:#edf3ff; --accent:#2956d9;
+      --paper:#fff; --ink:#191919; --soft:#666; --edge:#ddd; --tint:#f6f6f6; --accent:#191919;
       box-sizing:border-box; width:min(510px,calc(100vw - 40px)); max-height:calc(100vh - 32px); overflow:auto;
-      padding:24px; margin:auto; border:1px solid var(--edge); border-radius:15px;
-      box-shadow:0 14px 55px #0b1d4030; color:var(--ink);background:var(--paper);
+      padding:24px; margin:auto; border:1px solid var(--edge); border-radius:10px;
+      box-shadow:0 8px 38px #0002; color:var(--ink);background:var(--paper);
       font:14px/1.55 "Microsoft YaHei UI",sans-serif; text-align:left; color-scheme:light;
     }
-    #codex-hjfy-import-dialog::backdrop { background:rgba(13,27,50,.26) }
+    #codex-hjfy-import-dialog::backdrop { background:rgba(0,0,0,.18) }
     #codex-hjfy-import-dialog * {box-sizing:border-box;margin:0;font:inherit;color:inherit}
     #codex-hjfy-import-dialog .chj-head {display:flex;align-items:center;gap:13px;margin-bottom:22px}
-    #codex-hjfy-import-dialog .chj-head img {width:42px;height:42px}
     #codex-hjfy-import-dialog h2 {font-size:18px;font-weight:650}
     #codex-hjfy-import-dialog small {display:block;font-size:12px;color:var(--soft);line-height:1.65}
     #codex-hjfy-import-dialog label {display:block;margin:14px 0 6px;font-weight:600}
-    #codex-hjfy-import-dialog :is(input,select,button) {height:38px;border-radius:7px;border:1px solid var(--edge);background:var(--paper);padding:0 11px}
+    #codex-hjfy-import-dialog :is(input,select,button) {height:38px;border-radius:5px;border:1px solid var(--edge);background:var(--paper);padding:0 11px}
     #codex-hjfy-import-dialog :is(input,select) {display:block;width:100%;outline-offset:1px}
+    #codex-hjfy-import-dialog input::placeholder {color:#767676!important;opacity:1}
     #codex-hjfy-import-dialog .chj-choice {position:relative}
     #codex-hjfy-import-dialog .chj-choice select {appearance:none;cursor:pointer;padding-right:34px}
     #codex-hjfy-import-dialog .chj-choice::after {content:"";position:absolute;right:16px;top:13px;width:7px;height:7px;border:solid var(--soft);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
-    #codex-hjfy-import-dialog :is(input,select):focus-visible {outline:2px solid var(--accent)}
+    #codex-hjfy-import-dialog :is(input,select):focus-visible {outline:1px solid var(--accent)}
     #codex-hjfy-import-dialog .chj-hint {margin-top:15px}
     #codex-hjfy-import-dialog .chj-error {color:#d04049;margin-top:5px}
     #codex-hjfy-import-dialog .chj-actions {display:flex;gap:9px;justify-content:end;margin-top:22px}
     #codex-hjfy-import-dialog button {padding:0 18px;cursor:pointer;font-weight:600}
     #codex-hjfy-import-dialog button:hover {background:var(--tint)}
-    #codex-hjfy-import-dialog button.chj-ok {background:#2956d9;color:white;border-color:#2956d9}
-    #codex-hjfy-import-dialog button.chj-ok:hover {background:#1b43b4}
-    #codex-hjfy-import-dialog .chj-total {font-size:16px;color:var(--accent);font-weight:600;background:var(--tint);padding:12px 15px;margin:6px 0 13px;border-radius:8px}
+    #codex-hjfy-import-dialog button.chj-ok {background:var(--ink);color:white;border-color:var(--ink)}
+    #codex-hjfy-import-dialog button.chj-ok:hover {background:#393939}
+    #codex-hjfy-import-dialog .chj-total {font-size:16px;color:var(--accent);font-weight:600;padding-bottom:12px;margin:6px 0 12px;border-bottom:1px solid var(--edge)}
     #codex-hjfy-import-dialog .chj-line {padding:5px 0;font-variant-numeric:tabular-nums;white-space:pre-wrap}
-    @media (prefers-color-scheme:dark) {
-      #codex-hjfy-import-dialog {--paper:#232935;--ink:#f0f4fd;--soft:#b7c2da;--edge:#454f64;--tint:#2f3c57;--accent:#a6c0ff;color-scheme:dark}
-    }`);
+`);
   const head=make("div",dlg,"","chj-head");
-  make("img",head).src=root+"mark.png";
   const titles=make("div",head);
   make("h2",titles,title).id=dlg.id+"-title";
   make("small",titles,subtitle);
@@ -315,7 +312,7 @@ function paperDialog(win,title,subtitle) {
 }
 
 async function requestPaper(win) {
-  const {dlg,make,button,body,show}=paperDialog(win,"导入并翻译论文","Codex HJFY　/　我的文库");
+  const {dlg,make,button,body,show}=paperDialog(win,"导入并翻译论文","保存至我的文库");
   make("label",body,"arXiv 编号或链接").htmlFor="chj-arxiv";
   const input=make("input",body);
   input.id="chj-arxiv";
@@ -336,7 +333,7 @@ async function requestPaper(win) {
     for (const slug of choices) make("option",model,slug).value=slug;
     model.value=choices.includes(selected)?selected:choices[0];
   }).catch(e=>Zotero.debug(String(e)));
-  make("small",body,"已有条目和 PDF 会优先复用。新翻译会将论文内容发送给 Codex，并把原文与译文归档到同一条目。","chj-hint");
+  make("small",body,"已有条目和 PDF 会自动复用。新翻译将把论文内容发送给 Codex。","chj-hint");
   let result=null;
   const submit=()=>{
     const id=parse(input.value);

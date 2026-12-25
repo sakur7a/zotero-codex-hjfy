@@ -30,7 +30,7 @@ with zipfile.ZipFile(payload, "w", zipfile.ZIP_DEFLATED) as z:
     for size, image in icons.items():
         z.writestr(f"assets/mark{size}.png", image)
 
-    for name in ("ai_terms.tsv", "verbatim.tsv", "library.html", "mark.svg"):
+    for name in ("ai_terms.tsv", "verbatim.tsv", "library.html"):
         z.write(root / "src" / name, name)
     for f in sorted((root / "src").glob("*.py")):
         z.write(f, f.name)
